@@ -2,6 +2,10 @@
 
 All notable Sitepull releases are documented here.
 
+## [0.6.1] - 2026-12-06
+
+- Updated Electron to 44.9.1 and Vite to 8.2.4 before publishing the 0.6 desktop installers.
+
 ## [0.6.0] - 2026-12-06
 
 - Added capture-folder import, capture comparison, and route-specific implementation briefs.
@@ -157,7 +161,8 @@ All notable Sitepull releases are documented here.
 - PNG dimension and decoded-pixel enforcement at capture time and again before desktop rendering
 - Deterministic fixture site plus unit, integration, packaging, and real-browser acceptance coverage
 
-[0.6.0]: https://github.com/isaiahneal/sitepull/releases/tag/v0.6.0
+[0.6.1]: https://github.com/isaiahneal/sitepull/releases/tag/v0.6.1
+[0.6.0]: https://github.com/isaiahneal/sitepull/tree/v0.6.0
 [0.5.0]: https://github.com/isaiahneal/sitepull/releases/tag/v0.5.0
 [0.4.1]: https://github.com/isaiahneal/sitepull/releases/tag/v0.4.1
 [0.4.0]: https://github.com/isaiahneal/sitepull/releases/tag/v0.4.0
