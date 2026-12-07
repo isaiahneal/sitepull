@@ -7,3 +7,6 @@ output
 pnpm-lock.yaml
 packaging/chromium/seccomp_profile.json
 fixtures/site/public
+
+# Timestamped Sitepull captures written at the workspace root
+/*-20??-??-??T??-??-??Z-*/

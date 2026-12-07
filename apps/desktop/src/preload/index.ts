@@ -2,23 +2,32 @@ import { contextBridge, ipcRenderer } from 'electron';
 import {
   CancelCapturePayloadSchema,
   CancelCaptureResultSchema,
+  CaptureFileActionPayloadSchema,
   CaptureJobSnapshotResultSchema,
   CaptureManifestSchema,
   CaptureReferencePayloadSchema,
+  CopyTextPayloadSchema,
   EmptyPayloadSchema,
   ExportCapturePayloadSchema,
   ExportCaptureResultSchema,
   FilePreviewResultSchema,
   GetCapturePayloadSchema,
+  ImportCaptureResultSchema,
   IpcCaptureEventPayloadSchema,
   IpcResponseSchema,
   OutputDirectorySelectionResultSchema,
+  ManageCapturePayloadSchema,
+  ManageCaptureResultSchema,
+  PruneCaptureLibraryPayloadSchema,
+  PruneCaptureLibraryResultSchema,
   ReadCaptureFilePayloadSchema,
+  RecentCaptureSchema,
   RecentsIndexSchema,
   SITEPULL_IPC_CHANNELS,
   StartCapturePayloadSchema,
   StartCaptureResultSchema,
   SystemActionResultSchema,
+  UpdateCaptureMetadataPayloadSchema,
   type IpcResult,
   type SitepullDesktopApi,
 } from '@sitepull/contracts';
@@ -78,6 +87,29 @@ const api = Object.freeze({
     ),
   listRecents: () =>
     invoke(SITEPULL_IPC_CHANNELS.listRecents, EmptyPayloadSchema, RecentsIndexSchema, {}),
+  importCapture: () =>
+    invoke(SITEPULL_IPC_CHANNELS.importCapture, EmptyPayloadSchema, ImportCaptureResultSchema, {}),
+  updateCaptureMetadata: (payload) =>
+    invoke(
+      SITEPULL_IPC_CHANNELS.updateCaptureMetadata,
+      UpdateCaptureMetadataPayloadSchema,
+      RecentCaptureSchema,
+      payload,
+    ),
+  manageCapture: (payload) =>
+    invoke(
+      SITEPULL_IPC_CHANNELS.manageCapture,
+      ManageCapturePayloadSchema,
+      ManageCaptureResultSchema,
+      payload,
+    ),
+  pruneCaptureLibrary: (payload) =>
+    invoke(
+      SITEPULL_IPC_CHANNELS.pruneCaptureLibrary,
+      PruneCaptureLibraryPayloadSchema,
+      PruneCaptureLibraryResultSchema,
+      payload ?? PruneCaptureLibraryPayloadSchema.parse({}),
+    ),
   selectOutputDirectory: () =>
     invoke(
       SITEPULL_IPC_CHANNELS.selectOutputDirectory,
@@ -90,6 +122,13 @@ const api = Object.freeze({
       SITEPULL_IPC_CHANNELS.readCaptureFile,
       ReadCaptureFilePayloadSchema,
       FilePreviewResultSchema,
+      payload,
+    ),
+  captureFileAction: (payload) =>
+    invoke(
+      SITEPULL_IPC_CHANNELS.captureFileAction,
+      CaptureFileActionPayloadSchema,
+      SystemActionResultSchema,
       payload,
     ),
   openCaptureFolder: (payload) =>
@@ -110,6 +149,13 @@ const api = Object.freeze({
     invoke(
       SITEPULL_IPC_CHANNELS.copyAiContext,
       CaptureReferencePayloadSchema,
+      SystemActionResultSchema,
+      payload,
+    ),
+  copyText: (payload) =>
+    invoke(
+      SITEPULL_IPC_CHANNELS.copyText,
+      CopyTextPayloadSchema,
       SystemActionResultSchema,
       payload,
     ),

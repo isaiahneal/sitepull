@@ -131,6 +131,12 @@ function configureCli(
     .option('-o, --output <directory>', 'Output root (default: ~/Sitepull)')
     .option('-d, --depth <number>', 'Maximum route depth (default: 2)')
     .option('-p, --max-pages <number>', 'Maximum pages to crawl (default: 25)')
+    .option('--include-route <glob>', 'Include route glob; repeat to add patterns')
+    .option('--exclude-route <glob>', 'Exclude route glob; repeat to add patterns (wins includes)')
+    .option('--seed <url-or-route>', 'Explicit crawl seed; repeat to add seeds')
+    .option('--sitemap', 'Discover crawl seeds from robots directives or /sitemap.xml')
+    .option('--ignore-robots', 'Disable the default robots.txt route policy')
+    .option('--request-delay <milliseconds>', 'Minimum delay between page navigation starts')
     .option('--engine <engine>', engineDescription)
     .option('--viewports <presets>', 'Comma-separated presets: desktop,mobile,tablet')
     .option('--include-subdomains', 'Permit crawling subdomains of the source host')
@@ -142,6 +148,9 @@ function configureCli(
     )
     .option('--headless', 'Run without a visible browser window (the default)')
     .option('--timeout <seconds>', 'Per-page timeout in seconds (default: 30)')
+    .option('--readiness <state>', 'Navigation readiness: domcontentloaded, load, or networkidle')
+    .option('--wait-for-selector <selector>', 'Wait for a visible selector before base capture')
+    .option('--scenario-step <json>', 'Named scenario step JSON; repeat to run steps in order')
     .option('--proxy <url>', 'Upstream HTTP(S) proxy; repeat to create a proxy pool')
     .option(
       '--proxy-selection <mode>',

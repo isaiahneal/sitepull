@@ -68,6 +68,7 @@ export class ResourceStore {
   readonly #resources = new Map<string, MutableResource>();
   readonly #hashPaths = new Map<string, string>();
   readonly #writePromises = new Map<string, Promise<void>>();
+  readonly #urlTails = new Map<string, Promise<void>>();
 
   constructor(writer: ProjectWriter) {
     this.#writer = writer;
@@ -95,6 +96,24 @@ export class ResourceStore {
   }
 
   async record(payload: CapturedResourcePayload): Promise<StoredResourceResult> {
+    const previous = this.#urlTails.get(payload.originalUrl) ?? Promise.resolve();
+    let release = (): void => undefined;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.#urlTails.set(payload.originalUrl, current);
+    await previous;
+    try {
+      return await this.#recordExclusive(payload);
+    } finally {
+      if (this.#urlTails.get(payload.originalUrl) === current) {
+        this.#urlTails.delete(payload.originalUrl);
+      }
+      release();
+    }
+  }
+
+  async #recordExclusive(payload: CapturedResourcePayload): Promise<StoredResourceResult> {
     let parsed: URL;
     try {
       parsed = new URL(payload.originalUrl);

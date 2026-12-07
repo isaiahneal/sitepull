@@ -1,17 +1,19 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
   CaptureManifestSchema,
   DEFAULT_CRAWL_CONFIG,
   type CaptureRecipe,
 } from '@sitepull/contracts';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SitepullController } from '../hooks/use-sitepull.js';
 import { ResultWorkspace } from './ResultWorkspace.js';
 
 const capturedAt = '2026-08-30T12:00:00.000Z';
+
+afterEach(cleanup);
 
 function manifest() {
   return CaptureManifestSchema.parse({
@@ -28,7 +30,43 @@ function manifest() {
     startedAt: capturedAt,
     completedAt: '2026-08-30T12:00:04.000Z',
     config: DEFAULT_CRAWL_CONFIG,
-    pages: [],
+    pages: [
+      {
+        id: 'home',
+        route: '/',
+        url: 'https://example.com/',
+        canonicalUrl: 'https://example.com/',
+        title: 'Home',
+        contentType: 'text/html',
+        httpStatus: 200,
+        depth: 0,
+        status: 'captured',
+        capturedAt,
+        files: {
+          renderedHtml: 'pages/home/rendered.html',
+          document: 'pages/home/document.json',
+          elements: 'pages/home/elements.json',
+          links: 'pages/home/links.json',
+          network: 'pages/home/network.json',
+        },
+        screenshots: [
+          {
+            viewport: { name: 'desktop', width: 1440, height: 900 },
+            viewportPath: 'pages/home/screenshots/desktop.png',
+            fullPagePath: 'pages/home/screenshots/desktop-full.png',
+          },
+        ],
+        metrics: {
+          visibleElements: 1,
+          discoveredLinks: 0,
+          networkRequests: 1,
+          capturedResources: 0,
+          byteSize: 1_024,
+          durationMs: 4_000,
+        },
+        errors: [],
+      },
+    ],
     resources: [],
     skippedUrls: [],
     design: {
@@ -77,7 +115,7 @@ function manifest() {
       startedAt: capturedAt,
       completedAt: '2026-08-30T12:00:04.000Z',
       durationMs: 4_000,
-      counts: { pages: 0, assets: 0, components: 0, elements: 0, bytes: 0 },
+      counts: { pages: 1, assets: 0, components: 0, elements: 1, bytes: 1_024 },
       aiPack: { estimatedBytes: 1_024, archivePath: null, compressedBytes: null },
       fullCapture: { estimatedBytes: 2_048, archivePath: null, compressedBytes: null },
       error: null,
@@ -125,5 +163,43 @@ describe('ResultWorkspace repeat capture action', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Capture Again' }));
 
     expect(prepareCaptureAgain).toHaveBeenCalledWith(savedRecipe);
+  });
+
+  it('copies a route-scoped implementation handoff', async () => {
+    const captureManifest = manifest();
+    const copyText = vi.fn((_payload: { text: string }) =>
+      Promise.resolve({ ok: true as const, data: { completed: true } }),
+    );
+    Object.defineProperty(window, 'sitepull', {
+      configurable: true,
+      value: { copyText },
+    });
+    const controller = {
+      model: {
+        screen: 'results',
+        recents: [],
+        recentsLoading: false,
+        recentsError: null,
+        lastUsedRecipe: null,
+        draftRecipe: null,
+        viewRecipe: null,
+        session: null,
+        manifest: captureManifest,
+        error: null,
+        lastRequest: null,
+      },
+      prepareCaptureAgain: vi.fn(),
+      exportCapture: vi.fn(() => Promise.resolve(null)),
+      invokeSystemAction: vi.fn(() => Promise.resolve(null)),
+      readCaptureFile: vi.fn(() => Promise.resolve(null)),
+    } as unknown as SitepullController;
+
+    render(<ResultWorkspace controller={controller} notify={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Build from Capture' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy agent brief' }));
+
+    await waitFor(() => expect(copyText).toHaveBeenCalledTimes(1));
+    expect(copyText.mock.calls[0]?.[0].text).toContain('### /');
+    expect(copyText.mock.calls[0]?.[0].text).toContain('`pages/home/elements.json`');
   });
 });

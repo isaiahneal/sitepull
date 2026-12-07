@@ -3,19 +3,24 @@ import {
   Archive,
   Clipboard,
   FolderOpen,
+  Hammer,
   LoaderCircle,
   Package,
   PanelTopOpen,
   RotateCw,
+  ScanSearch,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 
 import type { SitepullController } from '../hooks/use-sitepull.js';
+import type { ImplementationHandoffMode } from '../lib/implementation-handoff.js';
 import { formatBytes, relativeTime } from '../lib/utils.js';
+import { ImplementationHandoffDialog } from './ImplementationHandoffDialog.js';
 import type { ToastState } from './Toast.js';
 import { Button } from './ui/button.js';
 import { AssetsTab } from './workspace/AssetsTab.js';
+import { CompareTab } from './workspace/CompareTab.js';
 import { ComponentsTab } from './workspace/ComponentsTab.js';
 import { DesignTab } from './workspace/DesignTab.js';
 import { FilesTab } from './workspace/FilesTab.js';
@@ -31,6 +36,7 @@ interface ResultWorkspaceProps {
 const WORKSPACE_TABS = [
   'Overview',
   'Pages',
+  'Compare',
   'Design',
   'Components',
   'Assets',
@@ -43,6 +49,7 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
     controller;
   const manifest = model.manifest;
   const [workingAction, setWorkingAction] = useState<string | null>(null);
+  const [handoffMode, setHandoffMode] = useState<ImplementationHandoffMode | null>(null);
   if (!manifest) return null;
   const captureRecipe =
     model.viewRecipe ??
@@ -99,11 +106,43 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
     }
   };
 
+  const copyHandoff = async (brief: string): Promise<boolean> => {
+    setWorkingAction('handoff');
+    try {
+      const response = await window.sitepull.copyText({ text: brief });
+      if (!response.ok) {
+        notify({ tone: 'error', message: response.error.message });
+        return false;
+      }
+      notify({ tone: 'success', message: 'Implementation brief copied to the clipboard.' });
+      return true;
+    } catch (error) {
+      notify({
+        tone: 'error',
+        message:
+          error instanceof Error ? error.message : 'The implementation brief could not be copied.',
+      });
+      return false;
+    } finally {
+      setWorkingAction(null);
+    }
+  };
+
   return (
     <Tabs.Root defaultValue="Overview" className="flex h-full min-h-0 flex-col bg-[#0a0b0e]">
+      {handoffMode !== null ? (
+        <ImplementationHandoffDialog
+          manifest={manifest}
+          mode={handoffMode}
+          onOpenChange={(open) => {
+            if (!open) setHandoffMode(null);
+          }}
+          onCopy={copyHandoff}
+        />
+      ) : null}
       <div className="shrink-0 border-b border-white/[0.065] bg-[#0d0e12] px-4 pt-4 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="truncate text-[21px] font-semibold tracking-[-0.035em] text-zinc-100">
@@ -113,7 +152,7 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
                   Captured
                 </span>
               </div>
-              <p className="mt-1 text-[10px] text-zinc-600">
+              <p className="mt-1 text-[10px] text-zinc-450">
                 {manifest.completedAt
                   ? `Captured ${relativeTime(manifest.completedAt)}`
                   : 'Capture complete'}
@@ -129,6 +168,30 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={
+                  workingAction !== null ||
+                  manifest.pages.every((page) => page.status !== 'captured')
+                }
+                onClick={() => setHandoffMode('build')}
+              >
+                <Hammer className="size-3.5" />
+                Build from Capture
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={
+                  workingAction !== null ||
+                  manifest.pages.every((page) => page.status !== 'captured')
+                }
+                onClick={() => setHandoffMode('compare')}
+              >
+                <ScanSearch className="size-3.5" />
+                Compare with Implementation
+              </Button>
               <Button
                 variant="secondary"
                 size="sm"
@@ -146,7 +209,7 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
                 Capture Again
               </Button>
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 disabled={workingAction !== null}
                 onClick={() => void exportProject('ai-pack')}
@@ -223,7 +286,7 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
               <Tabs.Tab
                 key={tab}
                 value={tab}
-                className="workspace-tab relative shrink-0 rounded-t-[7px] px-3 py-2 text-[10px] font-medium text-zinc-600 outline-none transition-colors hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400/50 data-[selected]:text-zinc-100"
+                className="workspace-tab relative shrink-0 rounded-t-[7px] px-3 py-2 text-xs font-medium text-zinc-450 outline-none transition-colors hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400/50 data-[selected]:text-zinc-100"
               >
                 {tab}
               </Tabs.Tab>
@@ -241,6 +304,12 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
           <TabPanel value="Pages">
             <PagesTab manifest={manifest} />
           </TabPanel>
+          <Tabs.Panel
+            value="Compare"
+            className="outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+          >
+            <CompareTab manifest={manifest} recents={model.recents} />
+          </Tabs.Panel>
           <TabPanel value="Design">
             <DesignTab manifest={manifest} />
           </TabPanel>

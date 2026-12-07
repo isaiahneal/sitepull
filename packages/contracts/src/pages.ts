@@ -9,6 +9,7 @@ import {
   NonNegativeIntegerSchema,
   RoutePathSchema,
   SafeRelativePathSchema,
+  Sha256Schema,
 } from './primitives.js';
 
 export const LinkDispositionSchema = z.enum(['enqueued', 'visited', 'skipped', 'external']);
@@ -27,6 +28,9 @@ export const SkippedUrlReasonSchema = z.enum([
   'page-limit',
   'non-html',
   'navigation-failed',
+  'include-filter',
+  'exclude-filter',
+  'robots-disallowed',
 ]);
 
 export const PageLinkSchema = z
@@ -101,8 +105,78 @@ export const ScreenshotManifestSchema = z
     fullPagePath: SafeRelativePathSchema,
     viewportByteSize: ByteCountSchema.optional(),
     fullPageByteSize: ByteCountSchema.optional(),
+    /** Optional so captures written before screenshot identities remain readable. */
+    viewportSha256: Sha256Schema.optional(),
+    /** Optional so captures written before screenshot identities remain readable. */
+    fullPageSha256: Sha256Schema.optional(),
   })
   .strict();
+
+export const ScenarioActionSchema = z.enum(['wait', 'click', 'hover', 'focus', 'press', 'dismiss']);
+
+const ViewportStateEvidenceShape = {
+  viewport: ViewportSchema,
+  capturedAt: IsoDateTimeSchema,
+  url: HttpUrlSchema,
+  screenshotPath: SafeRelativePathSchema,
+  screenshotByteSize: ByteCountSchema,
+  screenshotSha256: Sha256Schema,
+  renderedHtmlPath: SafeRelativePathSchema,
+  documentPath: SafeRelativePathSchema,
+  elementsPath: SafeRelativePathSchema,
+  durationMs: NonNegativeIntegerSchema,
+} as const;
+
+export const BaseStateEvidenceSchema = z
+  .object({
+    kind: z.literal('base'),
+    ...ViewportStateEvidenceShape,
+  })
+  .strict();
+
+export const ScenarioStateEvidenceSchema = z
+  .object({
+    kind: z.literal('scenario'),
+    stepIndex: NonNegativeIntegerSchema,
+    stepName: z.string().min(1).max(64),
+    action: ScenarioActionSchema,
+    ...ViewportStateEvidenceShape,
+  })
+  .strict();
+
+export const ScenarioStatesManifestSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    pageUrl: HttpUrlSchema,
+    baseStates: z.array(BaseStateEvidenceSchema),
+    states: z.array(ScenarioStateEvidenceSchema),
+  })
+  .strict()
+  .superRefine((manifest, context) => {
+    const baseViewportNames = new Set<string>();
+    for (const [index, state] of manifest.baseStates.entries()) {
+      if (baseViewportNames.has(state.viewport.name)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Duplicate base evidence for ${state.viewport.name}`,
+          path: ['baseStates', index],
+        });
+      }
+      baseViewportNames.add(state.viewport.name);
+    }
+    const identities = new Set<string>();
+    for (const [index, state] of manifest.states.entries()) {
+      const identity = `${state.viewport.name}:${state.stepIndex}`;
+      if (identities.has(identity)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Duplicate scenario evidence for ${state.viewport.name} step ${state.stepIndex}`,
+          path: ['states', index],
+        });
+      }
+      identities.add(identity);
+    }
+  });
 
 export const PageFileManifestSchema = z
   .object({
@@ -111,6 +185,8 @@ export const PageFileManifestSchema = z
     elements: SafeRelativePathSchema,
     links: SafeRelativePathSchema,
     network: SafeRelativePathSchema,
+    /** Optional so captures written before scenario evidence remain readable. */
+    scenarioStates: SafeRelativePathSchema.optional(),
   })
   .strict();
 
@@ -282,6 +358,10 @@ export type LinksManifest = z.infer<typeof LinksManifestSchema>;
 export type DocumentMeta = z.infer<typeof DocumentMetaSchema>;
 export type DocumentManifest = z.infer<typeof DocumentManifestSchema>;
 export type ScreenshotManifest = z.infer<typeof ScreenshotManifestSchema>;
+export type ScenarioAction = z.infer<typeof ScenarioActionSchema>;
+export type BaseStateEvidence = z.infer<typeof BaseStateEvidenceSchema>;
+export type ScenarioStateEvidence = z.infer<typeof ScenarioStateEvidenceSchema>;
+export type ScenarioStatesManifest = z.infer<typeof ScenarioStatesManifestSchema>;
 export type PageFileManifest = z.infer<typeof PageFileManifestSchema>;
 export type PageCaptureStatus = z.infer<typeof PageCaptureStatusSchema>;
 export type PageCaptureAttemptOutcome = z.infer<typeof PageCaptureAttemptOutcomeSchema>;

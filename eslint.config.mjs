@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.playwright-browsers/**',
       'output/**',
+      '*-20??-??-??T??-??-??Z-*/**',
       'fixtures/site/**',
     ],
   },

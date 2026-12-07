@@ -174,6 +174,7 @@ describe('browser network-policy proxy', () => {
             outputDirectory: outputRoot,
             config: {
               engine: 'webkit',
+              respectRobotsTxt: false, // This fixture reserves its first tunnel for the document.
               maxDepth: 0,
               maxPages: 1,
               crawlConcurrency: 1,

@@ -9,6 +9,8 @@ export interface CaptureScreenshotRequest {
   readonly relativePath: string;
 }
 
+export type CaptureArtifactRequest = CaptureScreenshotRequest;
+
 function decodeSegment(segment: string): string | null {
   try {
     const decoded = decodeURIComponent(segment);
@@ -27,8 +29,8 @@ function decodeSegment(segment: string): string | null {
   }
 }
 
-/** Parses only sitepull-capture://capture/<id>/<encoded screenshot path segments>. */
-export function parseCaptureScreenshotUrl(input: string): CaptureScreenshotRequest | null {
+/** Parses a capture URL while preserving the contracts path boundary. */
+export function parseCaptureArtifactUrl(input: string): CaptureArtifactRequest | null {
   let url: URL;
   try {
     url = new URL(input);
@@ -49,7 +51,7 @@ export function parseCaptureScreenshotUrl(input: string): CaptureScreenshotReque
   }
 
   const rawSegments = url.pathname.split('/').slice(1);
-  if (rawSegments.length < 5) return null;
+  if (rawSegments.length < 2) return null;
   const segments = rawSegments.map(decodeSegment);
   if (segments.some((segment) => segment === null)) return null;
 
@@ -57,10 +59,16 @@ export function parseCaptureScreenshotUrl(input: string): CaptureScreenshotReque
   const captureIdResult = CaptureIdSchema.safeParse(decodedSegments[0]);
   if (!captureIdResult.success) return null;
   const relativePathResult = SafeRelativePathSchema.safeParse(decodedSegments.slice(1).join('/'));
-  if (!relativePathResult.success || !SCREENSHOT_PATH.test(relativePathResult.data)) return null;
+  if (!relativePathResult.success) return null;
 
   return {
     captureId: captureIdResult.data,
     relativePath: relativePathResult.data,
   };
+}
+
+/** Parses only sitepull-capture://capture/<id>/<encoded screenshot path segments>. */
+export function parseCaptureScreenshotUrl(input: string): CaptureScreenshotRequest | null {
+  const parsed = parseCaptureArtifactUrl(input);
+  return parsed !== null && SCREENSHOT_PATH.test(parsed.relativePath) ? parsed : null;
 }

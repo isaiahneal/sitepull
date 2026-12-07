@@ -1,10 +1,13 @@
-import { open, readFile, stat } from 'node:fs/promises';
+import { copyFile, lstat, open, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-import { clipboard, shell } from 'electron';
+import { clipboard, dialog, shell, type BrowserWindow } from 'electron';
 import {
+  CopyTextPayloadSchema,
   FilePreviewResultSchema,
   SystemActionResultSchema,
+  type CaptureFileActionPayload,
+  type CopyTextPayload,
   type FilePreviewResult,
   type ReadCaptureFilePayload,
   type SystemActionResult,
@@ -58,7 +61,7 @@ export async function readCaptureFile(
     });
   }
 
-  const filePath = await registry.resolveRelative(payload.captureId, payload.relativePath);
+  const filePath = await registry.resolveManifestFile(payload.captureId, payload.relativePath);
   const fileStats = await stat(filePath);
   if (!fileStats.isFile()) {
     throw new DesktopError({
@@ -91,7 +94,8 @@ export async function copyAiContext(
   registry: CaptureRegistry,
   captureId: string,
 ): Promise<SystemActionResult> {
-  const contextPath = await registry.resolveRelative(captureId, 'AI_CONTEXT.md');
+  const manifest = await registry.readManifest(captureId);
+  const contextPath = await registry.resolveManifestFile(captureId, manifest.artifacts.aiContext);
   const contextStats = await stat(contextPath);
   if (!contextStats.isFile() || contextStats.size > 5 * 1024 * 1024) {
     throw new DesktopError({
@@ -101,6 +105,65 @@ export async function copyAiContext(
     });
   }
   await clipboard.writeText(await readFile(contextPath, 'utf8'));
+  return SystemActionResultSchema.parse({ completed: true });
+}
+
+export async function copyText(payload: CopyTextPayload): Promise<SystemActionResult> {
+  const parsed = CopyTextPayloadSchema.parse(payload);
+  await clipboard.writeText(parsed.text);
+  return SystemActionResultSchema.parse({ completed: true });
+}
+
+export async function captureFileAction(
+  registry: CaptureRegistry,
+  window: BrowserWindow,
+  payload: CaptureFileActionPayload,
+): Promise<SystemActionResult> {
+  const filePath = await registry.resolveManifestFile(payload.captureId, payload.relativePath);
+
+  if (payload.action === 'reveal') {
+    shell.showItemInFolder(filePath);
+    return SystemActionResultSchema.parse({ completed: true });
+  }
+  if (payload.action === 'copy-path') {
+    await clipboard.writeText(filePath);
+    return SystemActionResultSchema.parse({ completed: true });
+  }
+  const extension = path.extname(filePath).replace(/^\./u, '').toLowerCase();
+  const selection = await dialog.showSaveDialog(window, {
+    title: 'Save a Copy',
+    buttonLabel: 'Save Copy',
+    defaultPath: path.basename(filePath),
+    ...(extension === ''
+      ? {}
+      : { filters: [{ name: 'Original file type', extensions: [extension] }] }),
+    properties: ['createDirectory', 'showOverwriteConfirmation'],
+  });
+  if (selection.canceled || selection.filePath === undefined) {
+    return SystemActionResultSchema.parse({ completed: false });
+  }
+
+  const destination = path.resolve(selection.filePath);
+  if (destination === filePath) {
+    throw new DesktopError({
+      code: 'INTERNAL_ERROR',
+      message: 'Choose a different destination for the copied file.',
+      stage: 'validation',
+    });
+  }
+  try {
+    const destinationEntry = await lstat(destination);
+    if (!destinationEntry.isFile() || destinationEntry.isSymbolicLink()) {
+      throw new DesktopError({
+        code: 'PATH_TRAVERSAL',
+        message: 'Sitepull will not replace a directory, symbolic link, or special file.',
+        stage: 'validation',
+      });
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+  await copyFile(filePath, destination);
   return SystemActionResultSchema.parse({ completed: true });
 }
 

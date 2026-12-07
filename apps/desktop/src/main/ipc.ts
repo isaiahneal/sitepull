@@ -4,17 +4,24 @@ import { dialog, ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'el
 import {
   CancelCaptureResultSchema,
   CancelCapturePayloadSchema,
+  CaptureFileActionPayloadSchema,
   CaptureJobSnapshotResultSchema,
   CaptureManifestSchema,
   CopyAiContextPayloadSchema,
+  CopyTextPayloadSchema,
   EmptyPayloadSchema,
   ExportCapturePayloadSchema,
   ExportCaptureResultSchema,
   FilePreviewResultSchema,
   GetCapturePayloadSchema,
+  ImportCaptureResultSchema,
   IpcSuccessSchema,
+  ManageCapturePayloadSchema,
+  ManageCaptureResultSchema,
   OpenCaptureFolderPayloadSchema,
   OutputDirectorySelectionResultSchema,
+  PruneCaptureLibraryPayloadSchema,
+  PruneCaptureLibraryResultSchema,
   ReadCaptureFilePayloadSchema,
   RecentsIndexSchema,
   RevealCaptureInFinderPayloadSchema,
@@ -22,6 +29,8 @@ import {
   StartCapturePayloadSchema,
   StartCaptureResultSchema,
   SystemActionResultSchema,
+  UpdateCaptureMetadataPayloadSchema,
+  RecentCaptureSchema,
   type SitepullIpcChannel,
 } from '@sitepull/contracts';
 
@@ -29,7 +38,9 @@ import type { CaptureRegistry } from './capture-registry.js';
 import { loadCore } from './core.js';
 import { DesktopError, toIpcFailure } from './errors.js';
 import {
+  captureFileAction,
   copyAiContext,
+  copyText as writeClipboardText,
   openCaptureFolder,
   readCaptureFile,
   revealCaptureInFinder,
@@ -146,6 +157,9 @@ export function registerDesktopIpc(services: DesktopIpcServices): () => void {
 
   register(SITEPULL_IPC_CHANNELS.listRecents, EmptyPayloadSchema, RecentsIndexSchema, async () => {
     const index = await services.recents.list();
+    for (const capture of index.captures) {
+      if (capture.availability !== 'available') services.registry.unregister(capture.captureId);
+    }
     await Promise.all(
       index.captures
         .filter((capture) => capture.availability === 'available')
@@ -155,6 +169,111 @@ export function registerDesktopIpc(services: DesktopIpcServices): () => void {
     );
     return index;
   });
+
+  register(
+    SITEPULL_IPC_CHANNELS.importCapture,
+    EmptyPayloadSchema,
+    ImportCaptureResultSchema,
+    async () => {
+      const selection = await dialog.showOpenDialog(requireWindow(services.getMainWindow), {
+        title: 'Import a Sitepull Capture',
+        buttonLabel: 'Import Capture',
+        message: 'Choose an existing Sitepull capture folder containing manifest.json.',
+        properties: ['openDirectory'],
+      });
+      const selectedPath = selection.filePaths[0];
+      if (selection.canceled || selectedPath === undefined) {
+        return { cancelled: true, capture: null };
+      }
+      const { root, manifest } = await services.registry.inspectExisting(selectedPath);
+      const { directoryByteSize } = await loadCore();
+      const byteSize = await directoryByteSize(root);
+      const capture = await services.recents.importCapture({
+        captureId: manifest.captureId,
+        url: manifest.summary.normalizedUrl,
+        hostname: manifest.summary.hostname,
+        capturedAt: manifest.completedAt ?? manifest.startedAt,
+        outputPath: root,
+        pageCount: manifest.summary.counts.pages,
+        assetCount: manifest.summary.counts.assets,
+        byteSize,
+        status: manifest.status,
+        availability: 'available',
+        recipe: null,
+        origin: 'imported',
+        displayName: null,
+        tags: [],
+        skippedRoutes: manifest.skippedUrls.map((skipped) => skipped.url).slice(0, 500),
+        trashedAt: null,
+        originalOutputPath: null,
+      });
+      await services.registry.registerCompleted(manifest.captureId, root, manifest);
+      return { cancelled: false, capture };
+    },
+  );
+
+  register(
+    SITEPULL_IPC_CHANNELS.updateCaptureMetadata,
+    UpdateCaptureMetadataPayloadSchema,
+    RecentCaptureSchema,
+    async (_event, payload) => services.recents.updateMetadata(payload),
+  );
+
+  register(
+    SITEPULL_IPC_CHANNELS.manageCapture,
+    ManageCapturePayloadSchema,
+    ManageCaptureResultSchema,
+    async (_event, payload) => {
+      if (payload.action === 'forget') {
+        const result = await services.recents.forget(payload.captureId);
+        services.registry.unregister(payload.captureId);
+        return result;
+      }
+      if (payload.action === 'trash') {
+        const trustedRoot = await services.registry.rootFor(payload.captureId);
+        const result = await services.recents.trash(payload.captureId, trustedRoot);
+        services.registry.unregister(payload.captureId);
+        return result;
+      }
+      if (payload.action === 'restore') {
+        const result = await services.recents.restore(payload.captureId);
+        if (result.capture !== null) {
+          const registered = await services.registry.registerExisting(
+            result.capture.captureId,
+            result.capture.outputPath,
+          );
+          if (!registered) {
+            throw new DesktopError({
+              code: 'INTERNAL_ERROR',
+              message: 'The capture was restored, but its manifest could not be reopened.',
+              stage: 'validation',
+            });
+          }
+        }
+        return result;
+      }
+      const result = await services.recents.deletePermanently(payload.captureId);
+      services.registry.unregister(payload.captureId);
+      return result;
+    },
+  );
+
+  register(
+    SITEPULL_IPC_CHANNELS.pruneCaptureLibrary,
+    PruneCaptureLibraryPayloadSchema,
+    PruneCaptureLibraryResultSchema,
+    async (_event, payload) => {
+      const before = await services.recents.list();
+      const result = await services.recents.prune(payload.olderThanDays);
+      const remaining = new Set(
+        (await services.recents.list()).captures.map((capture) => capture.captureId),
+      );
+      for (const capture of before.captures) {
+        if (!remaining.has(capture.captureId)) services.registry.unregister(capture.captureId);
+      }
+      return result;
+    },
+  );
 
   register(
     SITEPULL_IPC_CHANNELS.selectOutputDirectory,
@@ -215,6 +334,14 @@ export function registerDesktopIpc(services: DesktopIpcServices): () => void {
   );
 
   register(
+    SITEPULL_IPC_CHANNELS.captureFileAction,
+    CaptureFileActionPayloadSchema,
+    SystemActionResultSchema,
+    async (_event, payload) =>
+      captureFileAction(services.registry, requireWindow(services.getMainWindow), payload),
+  );
+
+  register(
     SITEPULL_IPC_CHANNELS.openCaptureFolder,
     OpenCaptureFolderPayloadSchema,
     SystemActionResultSchema,
@@ -233,6 +360,13 @@ export function registerDesktopIpc(services: DesktopIpcServices): () => void {
     CopyAiContextPayloadSchema,
     SystemActionResultSchema,
     async (_event, payload) => copyAiContext(services.registry, payload.captureId),
+  );
+
+  register(
+    SITEPULL_IPC_CHANNELS.copyText,
+    CopyTextPayloadSchema,
+    SystemActionResultSchema,
+    (_event, payload) => writeClipboardText(payload),
   );
 
   return () => {

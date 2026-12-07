@@ -54,6 +54,12 @@ function testApi(startCapture: SitepullDesktopApi['startCapture']): SitepullDesk
         }),
       ),
     ),
+    importCapture: vi.fn(() => Promise.resolve(failure)),
+    updateCaptureMetadata: vi.fn(() => Promise.resolve(failure)),
+    manageCapture: vi.fn(() => Promise.resolve(failure)),
+    pruneCaptureLibrary: vi.fn(() => Promise.resolve(failure)),
+    captureFileAction: vi.fn(() => Promise.resolve(failure)),
+    copyText: vi.fn(() => Promise.resolve(failure)),
     selectOutputDirectory: vi.fn(() => Promise.resolve(success({ cancelled: true, path: null }))),
     readCaptureFile: vi.fn(() => Promise.resolve(failure)),
     openCaptureFolder: vi.fn(() => Promise.resolve(success({ completed: true }))),
@@ -124,6 +130,7 @@ describe('useSitepull capture startup', () => {
     });
 
     const api: SitepullDesktopApi = {
+      ...testApi(() => Promise.resolve(failure)),
       startCapture: vi.fn(() => pendingStart),
       cancelCapture: vi.fn(({ captureId }) =>
         Promise.resolve(success({ captureId, cancellationRequested: true })),
@@ -214,6 +221,7 @@ describe('useSitepull capture startup', () => {
       },
     );
     const api: SitepullDesktopApi = {
+      ...testApi(() => Promise.resolve(failure)),
       startCapture: vi.fn(() => Promise.resolve(failure)),
       cancelCapture: vi.fn(({ captureId }) =>
         Promise.resolve(success({ captureId, cancellationRequested: true })),

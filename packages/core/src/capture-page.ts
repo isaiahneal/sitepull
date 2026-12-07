@@ -1,11 +1,19 @@
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import {
+  BaseStateEvidenceSchema,
+  DocumentManifestSchema,
   ElementRecordSchema,
+  ElementsManifestSchema,
+  ScenarioStateEvidenceSchema,
+  type BaseStateEvidence,
   type DocumentManifest,
   type ElementRecord,
   type NetworkEntry,
+  type ReadinessState,
+  type ScenarioStateEvidence,
+  type ScenarioStep,
   type ScreenshotManifest,
   type Viewport,
 } from '@sitepull/contracts';
@@ -24,6 +32,15 @@ import {
   readPngIhdrDimensions,
 } from './png.js';
 import type { ResourceBodyReader } from './resource-budget.js';
+import { sha256Hex } from './resources.js';
+
+const MAX_DOM_NODES_INSPECTED = 100_000;
+const MAX_LINKS_PER_PAGE = 20_000;
+const MAX_META_ENTRIES_PER_PAGE = 2_000;
+const MAX_CSS_RULES_INSPECTED = 50_000;
+const MAX_CSS_VARIABLES = 5_000;
+const MAX_CSS_VALUES_PER_VARIABLE = 20;
+const MAX_BREAKPOINTS = 2_000;
 
 const STYLE_PROPERTIES = [
   'display',
@@ -113,18 +130,28 @@ export interface CapturedResourcePayload {
   readonly body: Buffer | null;
   readonly referencedByPage: string;
   readonly failureReason?: string;
+  /** Transient same-origin credentials for explicitly referenced source maps; never serialized. */
+  readonly requestCredentials?: Readonly<{ cookie?: string; authorization?: string }>;
 }
 
 export interface CapturePageInput {
-  readonly context: BrowserContext;
+  /** Legacy/test seam; production supplies createContext for viewport isolation. */
+  readonly context?: BrowserContext;
+  readonly createContext?: () => Promise<BrowserContext>;
   readonly url: string;
   readonly route: string;
   readonly viewports: readonly Viewport[];
   readonly pageTimeoutMs: number;
+  readonly readiness: ReadinessState;
+  readonly waitForSelector: string | null;
+  readonly scenario: readonly ScenarioStep[];
   readonly maxElements: number;
   readonly screenshotsDirectory: string;
   readonly screenshotRelativeDirectory: string;
+  readonly statesDirectory: string;
+  readonly stateRelativeDirectory: string;
   readonly resourceBudget: ResourceBodyReader;
+  readonly beforeNavigate?: () => Promise<void>;
   readonly signal?: AbortSignal;
 }
 
@@ -147,11 +174,15 @@ export interface CapturedPageData {
   readonly links: readonly RawPageLink[];
   readonly network: readonly NetworkEntry[];
   readonly screenshots: readonly ScreenshotManifest[];
+  readonly baseStates: readonly BaseStateEvidence[];
+  readonly scenarioStates: readonly ScenarioStateEvidence[];
   readonly cssVariables: Readonly<Record<string, readonly string[]>>;
   readonly breakpoints: readonly string[];
   readonly inaccessibleStylesheets: number;
   /** Browser-delivered bodies from this successful attempt, not yet committed globally. */
   readonly resources: readonly CapturedResourcePayload[];
+  /** Structured warnings retained from asynchronous browser response processing. */
+  readonly warnings: readonly SitepullError[];
   readonly durationMs: number;
 }
 
@@ -258,7 +289,17 @@ async function stabilizePage(
 
 async function extractSnapshot(page: Page, maxElements: number): Promise<BrowserSnapshot> {
   return page.evaluate(
-    ({ max, styleProperties }) => {
+    ({
+      max,
+      styleProperties,
+      MAX_DOM_NODES_INSPECTED,
+      MAX_LINKS_PER_PAGE,
+      MAX_META_ENTRIES_PER_PAGE,
+      MAX_CSS_RULES_INSPECTED,
+      MAX_CSS_VARIABLES,
+      MAX_CSS_VALUES_PER_VARIABLE,
+      MAX_BREAKPOINTS,
+    }) => {
       const readStyles = (style: CSSStyleDeclaration): Record<string, string> => {
         const result: Record<string, string> = {};
         for (const property of styleProperties) {
@@ -308,8 +349,7 @@ async function extractSnapshot(page: Page, maxElements: number): Promise<Browser
         };
       };
 
-      const all = [document.body, ...document.body.querySelectorAll('*')];
-      const visible = all.filter((element): element is HTMLElement | SVGElement => {
+      const isVisible = (element: Element): element is HTMLElement | SVGElement => {
         if (!(element instanceof HTMLElement) && !(element instanceof SVGElement)) return false;
         const rect = element.getBoundingClientRect();
         const style = getComputedStyle(element);
@@ -320,8 +360,21 @@ async function extractSnapshot(page: Page, maxElements: number): Promise<Browser
           style.visibility !== 'hidden' &&
           Number.parseFloat(style.opacity || '1') > 0
         );
-      });
-      const selected = visible.slice(0, max);
+      };
+      const selected: Array<HTMLElement | SVGElement> = [];
+      let visibleCount = 0;
+      let inspectedNodes = 0;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+      let candidate: Node | null = document.body;
+      while (candidate !== null && inspectedNodes < MAX_DOM_NODES_INSPECTED) {
+        inspectedNodes += 1;
+        if (candidate instanceof Element && isVisible(candidate)) {
+          visibleCount += 1;
+          if (selected.length < max) selected.push(candidate);
+          else break;
+        }
+        candidate = walker.nextNode();
+      }
       const elements = selected.map((element) => {
         const rect = element.getBoundingClientRect();
         const before = pseudo(element, '::before');
@@ -387,10 +440,11 @@ async function extractSnapshot(page: Page, maxElements: number): Promise<Browser
 
       const cssVariables = new Map<string, Set<string>>();
       const addVariable = (name: string, value: string): void => {
-        const trimmed = value.trim();
+        const trimmed = value.trim().slice(0, 4_096);
         if (!name.startsWith('--') || trimmed === '') return;
+        if (!cssVariables.has(name) && cssVariables.size >= MAX_CSS_VARIABLES) return;
         const values = cssVariables.get(name) ?? new Set<string>();
-        values.add(trimmed);
+        if (values.size < MAX_CSS_VALUES_PER_VARIABLE) values.add(trimmed);
         cssVariables.set(name, values);
       };
       const rootStyle = getComputedStyle(document.documentElement);
@@ -400,11 +454,16 @@ async function extractSnapshot(page: Page, maxElements: number): Promise<Browser
       }
       const breakpoints = new Set<string>();
       let inaccessibleStylesheets = 0;
-      const inspectRules = (rules: CSSRuleList): void => {
+      let inspectedRules = 0;
+      const inspectRules = (rules: CSSRuleList, depth = 0): void => {
+        if (depth > 64 || inspectedRules >= MAX_CSS_RULES_INSPECTED) return;
         for (const rule of rules) {
+          inspectedRules += 1;
+          if (inspectedRules > MAX_CSS_RULES_INSPECTED) return;
           if (rule instanceof CSSMediaRule) {
-            breakpoints.add(rule.conditionText);
-            inspectRules(rule.cssRules);
+            if (breakpoints.size < MAX_BREAKPOINTS)
+              breakpoints.add(rule.conditionText.slice(0, 4_096));
+            inspectRules(rule.cssRules, depth + 1);
           } else if (rule instanceof CSSStyleRule) {
             for (let index = 0; index < rule.style.length; index += 1) {
               const name = rule.style.item(index);
@@ -412,7 +471,7 @@ async function extractSnapshot(page: Page, maxElements: number): Promise<Browser
             }
           } else if ('cssRules' in rule) {
             try {
-              inspectRules((rule as CSSGroupingRule).cssRules);
+              inspectRules((rule as CSSGroupingRule).cssRules, depth + 1);
             } catch {
               // Some CSS rule types are intentionally opaque.
             }
@@ -427,20 +486,24 @@ async function extractSnapshot(page: Page, maxElements: number): Promise<Browser
         }
       }
 
-      const links = [...document.querySelectorAll('a')].map((anchor) => ({
-        href: anchor.getAttribute('href') ?? '',
-        resolvedUrl: anchor.href === '' ? null : anchor.href,
-        text: anchor.textContent?.replace(/\s+/gu, ' ').trim().slice(0, 2_000) || null,
-      }));
-      const meta = [...document.querySelectorAll('meta')].map((entry) => {
-        const property = entry.getAttribute('property');
-        return {
-          ...(entry.name === '' ? {} : { name: entry.name }),
-          ...(property === null ? {} : { property }),
-          ...(entry.httpEquiv === '' ? {} : { httpEquiv: entry.httpEquiv }),
-          content: entry.content.slice(0, 100_000),
-        };
-      });
+      const links = [...document.querySelectorAll('a')]
+        .slice(0, MAX_LINKS_PER_PAGE)
+        .map((anchor) => ({
+          href: anchor.getAttribute('href') ?? '',
+          resolvedUrl: anchor.href === '' ? null : anchor.href,
+          text: anchor.textContent?.replace(/\s+/gu, ' ').trim().slice(0, 2_000) || null,
+        }));
+      const meta = [...document.querySelectorAll('meta')]
+        .slice(0, MAX_META_ENTRIES_PER_PAGE)
+        .map((entry) => {
+          const property = entry.getAttribute('property');
+          return {
+            ...(entry.name === '' ? {} : { name: entry.name }),
+            ...(property === null ? {} : { property }),
+            ...(entry.httpEquiv === '' ? {} : { httpEquiv: entry.httpEquiv }),
+            content: entry.content.slice(0, 100_000),
+          };
+        });
 
       return {
         renderedHtml: `${document.doctype === null ? '' : '<!DOCTYPE html>\n'}${document.documentElement.outerHTML}`,
@@ -452,7 +515,9 @@ async function extractSnapshot(page: Page, maxElements: number): Promise<Browser
         scrollHeight: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight),
         meta,
         elements,
-        truncated: visible.length > max,
+        truncated:
+          visibleCount > max ||
+          (inspectedNodes >= MAX_DOM_NODES_INSPECTED && walker.nextNode() !== null),
         links,
         cssVariables: Object.fromEntries(
           [...cssVariables].map(([name, values]) => [name, [...values].sort()]),
@@ -461,7 +526,17 @@ async function extractSnapshot(page: Page, maxElements: number): Promise<Browser
         inaccessibleStylesheets,
       };
     },
-    { max: maxElements, styleProperties: [...STYLE_PROPERTIES] },
+    {
+      max: maxElements,
+      styleProperties: [...STYLE_PROPERTIES],
+      MAX_DOM_NODES_INSPECTED,
+      MAX_LINKS_PER_PAGE,
+      MAX_META_ENTRIES_PER_PAGE,
+      MAX_CSS_RULES_INSPECTED,
+      MAX_CSS_VARIABLES,
+      MAX_CSS_VALUES_PER_VARIABLE,
+      MAX_BREAKPOINTS,
+    },
   );
 }
 
@@ -492,7 +567,218 @@ async function validateCapturedScreenshot(filePath: string): Promise<void> {
   }
 }
 
-export async function capturePage(input: CapturePageInput): Promise<CapturedPageData> {
+async function fileSha256(filePath: string): Promise<string> {
+  return sha256Hex(await readFile(filePath));
+}
+
+async function writeJsonFile(filePath: string, value: unknown): Promise<void> {
+  await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+}
+
+function assertFullPageScreenshotWithinLimit(
+  snapshot: Pick<BrowserSnapshot, 'scrollWidth' | 'scrollHeight'>,
+  viewport: Viewport,
+): void {
+  const width = Math.max(viewport.width, Math.ceil(snapshot.scrollWidth));
+  const height = Math.max(viewport.height, Math.ceil(snapshot.scrollHeight));
+  if (isPngPixelCountWithinLimit({ width, height })) return;
+  throw new SitepullError({
+    code: 'RESOURCE_TOO_LARGE',
+    message: `The estimated ${width}×${height} full-page screenshot exceeds Sitepull's decoded-pixel safety limit.`,
+    stage: 'rendering',
+    retryable: false,
+    details: { width, height, maximumPixels: MAX_SCREENSHOT_DECODED_PIXELS },
+  });
+}
+
+function documentForSnapshot(
+  snapshot: BrowserSnapshot,
+  pageUrl: string,
+  route: string,
+  viewport: Viewport,
+  capturedAt: string,
+): DocumentManifest {
+  return DocumentManifestSchema.parse({
+    schemaVersion: 1,
+    url: pageUrl,
+    canonicalUrl: pageUrl,
+    route,
+    title: snapshot.title,
+    language: snapshot.language,
+    doctype: snapshot.doctype,
+    contentType: snapshot.contentType,
+    capturedAt,
+    viewport,
+    scrollWidth: Math.max(0, Math.round(snapshot.scrollWidth)),
+    scrollHeight: Math.max(0, Math.round(snapshot.scrollHeight)),
+    meta: snapshot.meta,
+  });
+}
+
+async function runScenarioAction(
+  page: Page,
+  step: ScenarioStep,
+  signal?: AbortSignal,
+): Promise<void> {
+  throwIfAborted(signal);
+  if (step.action === 'wait') {
+    await abortableDelay(step.durationMs, signal);
+    return;
+  }
+  if (step.action === 'press') {
+    if (step.selector === undefined) await page.keyboard.press(step.key);
+    else await page.locator(step.selector).first().press(step.key);
+    return;
+  }
+  if (step.action === 'dismiss') {
+    if (step.selector !== undefined) {
+      const target = page.locator(step.selector).first();
+      if ((await target.count()) > 0 && (await target.isVisible().catch(() => false))) {
+        await target.click();
+        return;
+      }
+    }
+    await page.keyboard.press('Escape');
+    return;
+  }
+  const target = page.locator(step.selector).first();
+  if (step.action === 'click') await target.click();
+  else if (step.action === 'hover') await target.hover();
+  else await target.focus();
+}
+
+async function captureScenarioState(options: {
+  page: Page;
+  viewport: Viewport;
+  step: ScenarioStep;
+  stepIndex: number;
+  route: string;
+  maxElements: number;
+  statesDirectory: string;
+  stateRelativeDirectory: string;
+  startedAt: number;
+}): Promise<ScenarioStateEvidence> {
+  const snapshot = await extractSnapshot(options.page, options.maxElements);
+  const elements = snapshot.elements.map((element) => ElementRecordSchema.parse(element));
+  const folderName = `${String(options.stepIndex + 1).padStart(2, '0')}-${options.step.name}`;
+  const relativeBase = `${options.stateRelativeDirectory}/${options.viewport.name}/${folderName}`;
+  const directory = path.join(options.statesDirectory, options.viewport.name, folderName);
+  await mkdir(directory, { recursive: true });
+  const screenshotFile = path.join(directory, 'screenshot.png');
+  const renderedHtmlFile = path.join(directory, 'rendered.html');
+  const documentFile = path.join(directory, 'document.json');
+  const elementsFile = path.join(directory, 'elements.json');
+  const capturedAt = new Date().toISOString();
+  const pageUrl = options.page.url();
+  const document = documentForSnapshot(
+    snapshot,
+    pageUrl,
+    options.route,
+    options.viewport,
+    capturedAt,
+  );
+  const elementsManifest = ElementsManifestSchema.parse({
+    schemaVersion: 1,
+    pageUrl,
+    capturedAt,
+    viewport: options.viewport,
+    elementCount: elements.length,
+    truncated: snapshot.truncated,
+    maxElements: options.maxElements,
+    elements,
+  });
+
+  assertFullPageScreenshotWithinLimit(snapshot, options.viewport);
+  await options.page.screenshot({
+    path: screenshotFile,
+    fullPage: true,
+    type: 'png',
+    animations: 'disabled',
+  });
+  await validateCapturedScreenshot(screenshotFile);
+  await Promise.all([
+    writeFile(renderedHtmlFile, snapshot.renderedHtml, 'utf8'),
+    writeJsonFile(documentFile, document),
+    writeJsonFile(elementsFile, elementsManifest),
+  ]);
+  return ScenarioStateEvidenceSchema.parse({
+    kind: 'scenario',
+    stepIndex: options.stepIndex,
+    stepName: options.step.name,
+    action: options.step.action,
+    viewport: options.viewport,
+    capturedAt,
+    url: pageUrl,
+    screenshotPath: `${relativeBase}/screenshot.png`,
+    screenshotByteSize: await fileByteSize(screenshotFile),
+    screenshotSha256: await fileSha256(screenshotFile),
+    renderedHtmlPath: `${relativeBase}/rendered.html`,
+    documentPath: `${relativeBase}/document.json`,
+    elementsPath: `${relativeBase}/elements.json`,
+    durationMs: Date.now() - options.startedAt,
+  });
+}
+
+async function captureBaseState(options: {
+  snapshot: BrowserSnapshot;
+  pageUrl: string;
+  viewport: Viewport;
+  route: string;
+  maxElements: number;
+  statesDirectory: string;
+  stateRelativeDirectory: string;
+  screenshotFile: string;
+  screenshotRelativePath: string;
+  startedAt: number;
+}): Promise<BaseStateEvidence> {
+  const elements = options.snapshot.elements.map((element) => ElementRecordSchema.parse(element));
+  const relativeBase = `${options.stateRelativeDirectory}/${options.viewport.name}/base`;
+  const directory = path.join(options.statesDirectory, options.viewport.name, 'base');
+  await mkdir(directory, { recursive: true });
+  const renderedHtmlFile = path.join(directory, 'rendered.html');
+  const documentFile = path.join(directory, 'document.json');
+  const elementsFile = path.join(directory, 'elements.json');
+  const capturedAt = new Date().toISOString();
+  const document = documentForSnapshot(
+    options.snapshot,
+    options.pageUrl,
+    options.route,
+    options.viewport,
+    capturedAt,
+  );
+  const elementsManifest = ElementsManifestSchema.parse({
+    schemaVersion: 1,
+    pageUrl: options.pageUrl,
+    capturedAt,
+    viewport: options.viewport,
+    elementCount: elements.length,
+    truncated: options.snapshot.truncated,
+    maxElements: options.maxElements,
+    elements,
+  });
+  await Promise.all([
+    writeFile(renderedHtmlFile, options.snapshot.renderedHtml, 'utf8'),
+    writeJsonFile(documentFile, document),
+    writeJsonFile(elementsFile, elementsManifest),
+  ]);
+  return BaseStateEvidenceSchema.parse({
+    kind: 'base',
+    viewport: options.viewport,
+    capturedAt,
+    url: options.pageUrl,
+    screenshotPath: options.screenshotRelativePath,
+    screenshotByteSize: await fileByteSize(options.screenshotFile),
+    screenshotSha256: await fileSha256(options.screenshotFile),
+    renderedHtmlPath: `${relativeBase}/rendered.html`,
+    documentPath: `${relativeBase}/document.json`,
+    elementsPath: `${relativeBase}/elements.json`,
+    durationMs: Date.now() - options.startedAt,
+  });
+}
+
+async function capturePageAtViewport(
+  input: CapturePageInput & { readonly context: BrowserContext },
+): Promise<CapturedPageData> {
   const startedAt = Date.now();
   throwIfAborted(input.signal);
   const firstViewport = input.viewports[0];
@@ -508,6 +794,7 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
   const requestStarted = new Map<Request, number>();
   const networkEntries: NetworkEntry[] = [];
   const resourcesToCommit: CapturedResourcePayload[] = [];
+  const responseWarnings: SitepullError[] = [];
   const responseTasks = new Set<Promise<void>>();
   let outstandingRequests = 0;
 
@@ -538,6 +825,7 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
   const onResponse = (response: Response): void => {
     const task = (async () => {
       const request = response.request();
+      const requestHeaders = await request.allHeaders();
       const headers = await response.allHeaders();
       const contentType = headers['content-type']?.split(';')[0]?.trim() ?? null;
       const declaredLength = Number.parseInt(headers['content-length'] ?? '', 10);
@@ -581,6 +869,16 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
           headers,
           body,
           referencedByPage: input.url,
+          ...(requestHeaders.cookie === undefined && requestHeaders.authorization === undefined
+            ? {}
+            : {
+                requestCredentials: {
+                  ...(requestHeaders.cookie === undefined ? {} : { cookie: requestHeaders.cookie }),
+                  ...(requestHeaders.authorization === undefined
+                    ? {}
+                    : { authorization: requestHeaders.authorization }),
+                },
+              }),
           ...(failureReason === undefined ? {} : { failureReason }),
         });
       }
@@ -588,7 +886,20 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
     responseTasks.add(task);
     void task.then(
       () => responseTasks.delete(task),
-      () => responseTasks.delete(task),
+      (error: unknown) => {
+        responseTasks.delete(task);
+        const message = error instanceof Error ? error.message : String(error);
+        responseWarnings.push(
+          new SitepullError({
+            code: 'CRAWL_FAILED',
+            message: `A browser response could not be fully recorded: ${message}`,
+            stage: 'capturing-assets',
+            retryable: false,
+            details: { url: response.url() },
+            cause: error,
+          }),
+        );
+      },
     );
   };
 
@@ -605,8 +916,9 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
 
   let browserPhase: 'navigation' | 'capture' = 'navigation';
   try {
+    await input.beforeNavigate?.();
     const navigation = await page.goto(input.url, {
-      waitUntil: 'domcontentloaded',
+      waitUntil: input.readiness,
       timeout: input.pageTimeoutMs,
     });
     browserPhase = 'capture';
@@ -691,12 +1003,19 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
       });
     }
 
+    if (input.waitForSelector !== null) {
+      await page.locator(input.waitForSelector).first().waitFor({
+        state: 'visible',
+        timeout: input.pageTimeoutMs,
+      });
+    }
     await stabilizePage(page, () => outstandingRequests, input.pageTimeoutMs, input.signal);
     const snapshot = await extractSnapshot(page, input.maxElements);
     const parsedElements = snapshot.elements.map((element) => ElementRecordSchema.parse(element));
 
     await mkdir(input.screenshotsDirectory, { recursive: true });
     const screenshots: ScreenshotManifest[] = [];
+    const baseStates: BaseStateEvidence[] = [];
     for (const viewport of input.viewports) {
       throwIfAborted(input.signal);
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -713,6 +1032,7 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
         animations: 'disabled',
       });
       await validateCapturedScreenshot(viewportPath);
+      assertFullPageScreenshotWithinLimit(snapshot, viewport);
       await page.screenshot({
         path: fullPath,
         fullPage: true,
@@ -726,7 +1046,64 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
         fullPagePath: `${input.screenshotRelativeDirectory}/${fullName}`,
         viewportByteSize: await fileByteSize(viewportPath),
         fullPageByteSize: await fileByteSize(fullPath),
+        viewportSha256: await fileSha256(viewportPath),
+        fullPageSha256: await fileSha256(fullPath),
       });
+      baseStates.push(
+        await captureBaseState({
+          snapshot,
+          pageUrl: page.url(),
+          viewport,
+          route: input.route,
+          maxElements: input.maxElements,
+          statesDirectory: input.statesDirectory,
+          stateRelativeDirectory: input.stateRelativeDirectory,
+          screenshotFile: fullPath,
+          screenshotRelativePath: `${input.screenshotRelativeDirectory}/${fullName}`,
+          startedAt,
+        }),
+      );
+    }
+
+    const scenarioStates: ScenarioStateEvidence[] = [];
+    for (const [stepIndex, step] of input.scenario.entries()) {
+      const stepStartedAt = Date.now();
+      try {
+        await runScenarioAction(page, step, input.signal);
+        await waitForNetworkQuiet(
+          () => outstandingRequests,
+          Math.min(input.pageTimeoutMs, 2_500),
+          input.signal,
+        );
+        scenarioStates.push(
+          await captureScenarioState({
+            page,
+            viewport: firstViewport,
+            step,
+            stepIndex,
+            route: input.route,
+            maxElements: input.maxElements,
+            statesDirectory: input.statesDirectory,
+            stateRelativeDirectory: input.stateRelativeDirectory,
+            startedAt: stepStartedAt,
+          }),
+        );
+      } catch (error) {
+        if (error instanceof SitepullError) throw error;
+        throw new SitepullError({
+          code: 'CRAWL_FAILED',
+          message: `Scenario step "${step.name}" (${step.action}) failed for ${firstViewport.name}.`,
+          stage: 'rendering',
+          retryable: false,
+          details: {
+            stepIndex,
+            stepName: step.name,
+            action: step.action,
+            viewport: firstViewport.name,
+          },
+          cause: error,
+        });
+      }
     }
     page.off('response', onResponse);
     await drainResponseTasks();
@@ -739,30 +1116,25 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
       contentType: navigationType,
       title: snapshot.title,
       renderedHtml: snapshot.renderedHtml,
-      document: {
-        schemaVersion: 1,
-        url: page.url(),
-        canonicalUrl: page.url(),
-        route: input.route,
-        title: snapshot.title,
-        language: snapshot.language,
-        doctype: snapshot.doctype,
-        contentType: snapshot.contentType,
-        capturedAt: new Date().toISOString(),
-        viewport: firstViewport,
-        scrollWidth: Math.max(0, Math.round(snapshot.scrollWidth)),
-        scrollHeight: Math.max(0, Math.round(snapshot.scrollHeight)),
-        meta: snapshot.meta,
-      },
+      document: documentForSnapshot(
+        snapshot,
+        page.url(),
+        input.route,
+        firstViewport,
+        new Date().toISOString(),
+      ),
       elements: parsedElements,
       elementsTruncated: snapshot.truncated,
       links: snapshot.links,
       network: networkEntries,
       screenshots,
+      baseStates,
+      scenarioStates,
       cssVariables: snapshot.cssVariables,
       breakpoints: snapshot.breakpoints,
       inaccessibleStylesheets: snapshot.inaccessibleStylesheets,
       resources: resourcesToCommit,
+      warnings: responseWarnings,
       durationMs: Date.now() - startedAt,
     };
   } catch (error) {
@@ -818,4 +1190,56 @@ export async function capturePage(input: CapturePageInput): Promise<CapturedPage
     await page.close().catch(() => undefined);
     await drainResponseTasks();
   }
+}
+
+/**
+ * Captures each viewport in a newly-created Page. A BrowserContext remains bound to
+ * its isolated crawl worker/proxy, while DOM, JavaScript globals, navigation, and
+ * scenario state cannot leak from one viewport page into the next.
+ */
+export async function capturePage(input: CapturePageInput): Promise<CapturedPageData> {
+  const startedAt = Date.now();
+  const captures: CapturedPageData[] = [];
+  for (const viewport of input.viewports) {
+    throwIfAborted(input.signal);
+    const createdContext =
+      input.createContext === undefined ? undefined : await input.createContext();
+    const context = createdContext ?? input.context;
+    if (context === undefined) {
+      throw new SitepullError({
+        code: 'INTERNAL_ERROR',
+        message: 'A browser context factory was unavailable for viewport capture.',
+        stage: 'launching-browser',
+      });
+    }
+    try {
+      captures.push(
+        await capturePageAtViewport({
+          ...input,
+          context,
+          viewports: [viewport],
+        }),
+      );
+    } finally {
+      if (createdContext !== undefined) await createdContext.close().catch(() => undefined);
+    }
+  }
+  const primary = captures[0];
+  if (primary === undefined) {
+    throw new SitepullError({
+      code: 'CRAWL_FAILED',
+      message: 'At least one viewport is required.',
+      stage: 'rendering',
+    });
+  }
+  return {
+    ...primary,
+    network: captures.flatMap((capture) => capture.network),
+    screenshots: captures.flatMap((capture) => capture.screenshots),
+    baseStates: captures.flatMap((capture) => capture.baseStates),
+    scenarioStates: captures.flatMap((capture) => capture.scenarioStates),
+    resources: captures.flatMap((capture) => capture.resources),
+    warnings: captures.flatMap((capture) => capture.warnings),
+    durationMs: Date.now() - startedAt,
+  };
 }

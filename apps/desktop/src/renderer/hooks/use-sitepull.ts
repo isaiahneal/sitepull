@@ -4,6 +4,7 @@ import {
   proxyPoolRecipeFromRequest,
   type CaptureEvent,
   type CaptureJobSnapshot,
+  type CaptureLibraryAction,
   type CaptureManifest,
   type CaptureRecipe,
   type ExportMode,
@@ -453,6 +454,81 @@ export function useSitepull() {
 
   const selectOutputDirectory = useCallback(() => window.sitepull.selectOutputDirectory(), []);
 
+  const importCapture = useCallback(async () => {
+    try {
+      const response = await window.sitepull.importCapture();
+      if (!response.ok) {
+        setModel((current) => ({ ...current, recentsError: response.error.message }));
+      } else if (!response.data.cancelled) {
+        await loadRecents();
+      }
+    } catch (error) {
+      setModel((current) => ({
+        ...current,
+        recentsError: error instanceof Error ? error.message : 'The capture could not be imported.',
+      }));
+    }
+  }, [loadRecents]);
+
+  const updateCaptureMetadata = useCallback(
+    async (captureId: string, displayName: string | null, tags: readonly string[]) => {
+      const response = await window.sitepull.updateCaptureMetadata({
+        captureId,
+        displayName,
+        tags: [...tags],
+      });
+      if (!response.ok) {
+        setModel((current) => ({ ...current, recentsError: response.error.message }));
+        return response;
+      }
+      setModel((current) => ({
+        ...current,
+        recentsError: null,
+        recents: current.recents.map((capture) =>
+          capture.captureId === captureId ? response.data : capture,
+        ),
+      }));
+      return response;
+    },
+    [],
+  );
+
+  const manageCapture = useCallback(
+    async (captureId: string, action: CaptureLibraryAction) => {
+      const response = await window.sitepull.manageCapture({ captureId, action });
+      if (!response.ok) {
+        setModel((current) => ({ ...current, recentsError: response.error.message }));
+        return response;
+      }
+      setModel((current) => ({
+        ...current,
+        recentsError: null,
+        recents:
+          response.data.capture === null
+            ? current.recents.filter((capture) => capture.captureId !== captureId)
+            : current.recents.map((capture) =>
+                capture.captureId === captureId ? response.data.capture! : capture,
+              ),
+      }));
+      await loadRecents();
+      return response;
+    },
+    [loadRecents],
+  );
+
+  const pruneCaptureLibrary = useCallback(
+    async (olderThanDays = 30) => {
+      const response = await window.sitepull.pruneCaptureLibrary({ olderThanDays });
+      if (!response.ok) {
+        setModel((current) => ({ ...current, recentsError: response.error.message }));
+        return response;
+      }
+      await loadRecents();
+      return response;
+    },
+    [loadRecents],
+  );
+
   const readCaptureFile = useCallback(
     (relativePath: string) => {
       const captureId = model.manifest?.captureId;
@@ -474,6 +550,10 @@ export function useSitepull() {
     exportCapture,
     invokeSystemAction,
     selectOutputDirectory,
+    importCapture,
+    updateCaptureMetadata,
+    manageCapture,
+    pruneCaptureLibrary,
     readCaptureFile,
     refreshRecents: loadRecents,
   };
@@ -547,10 +627,7 @@ function mergeCaptureSession(
 function cloneRecipe(recipe: CaptureRecipe): CaptureRecipe {
   return {
     ...recipe,
-    config: {
-      ...recipe.config,
-      viewports: recipe.config.viewports.map((viewport) => ({ ...viewport })),
-    },
+    config: cloneCrawlConfig(recipe.config),
     proxyPool: cloneProxyPoolRecipe(recipe.proxyPool),
   };
 }
@@ -586,10 +663,7 @@ function cloneStartCaptureOptions(options: StartCaptureOptions): StartCaptureOpt
   const proxyPool = cloneProxyPoolRequest(options.proxyPool);
   return {
     ...options,
-    config: {
-      ...options.config,
-      viewports: options.config.viewports.map((viewport) => ({ ...viewport })),
-    },
+    config: cloneCrawlConfig(options.config),
     ...(proxyPool === undefined ? {} : { proxyPool }),
   };
 }
@@ -601,11 +675,19 @@ function safeCaptureRequest(options: StartCaptureOptions): SafeCaptureRequest {
       ? {}
       : { allowHttpFallback: options.allowHttpFallback }),
     ...(options.outputDirectory === undefined ? {} : { outputDirectory: options.outputDirectory }),
-    config: {
-      ...options.config,
-      viewports: options.config.viewports.map((viewport) => ({ ...viewport })),
-    },
+    config: cloneCrawlConfig(options.config),
     proxyPool:
       options.proxyPool === undefined ? null : proxyPoolRecipeFromRequest(options.proxyPool),
+  };
+}
+
+function cloneCrawlConfig(config: CaptureRecipe['config']): CaptureRecipe['config'] {
+  return {
+    ...config,
+    includeRouteGlobs: [...config.includeRouteGlobs],
+    excludeRouteGlobs: [...config.excludeRouteGlobs],
+    seedUrls: [...config.seedUrls],
+    scenario: config.scenario.map((step) => ({ ...step })),
+    viewports: config.viewports.map((viewport) => ({ ...viewport })),
   };
 }

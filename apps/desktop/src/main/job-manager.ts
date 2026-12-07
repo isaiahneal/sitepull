@@ -230,6 +230,12 @@ export class CaptureJobManager {
           status: result.summary.status,
           availability: 'available',
           recipe: job.recipe,
+          origin: 'created',
+          displayName: null,
+          tags: [],
+          skippedRoutes: result.manifest.skippedUrls.map((skipped) => skipped.url).slice(0, 500),
+          trashedAt: null,
+          originalOutputPath: null,
         });
       } catch (error) {
         console.error('Could not persist Sitepull recent capture:', error);

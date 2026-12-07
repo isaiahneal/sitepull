@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -18,7 +18,7 @@ afterEach(async () => {
 async function temporaryRoot(): Promise<string> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'sitepull-recents-'));
   temporaryRoots.push(root);
-  return root;
+  return realpath(root);
 }
 
 function captureRecipe(outputDirectory: string): CaptureRecipe {
@@ -114,8 +114,8 @@ describe('RecentsStore', () => {
 
     const restored = await new RecentsStore(indexPath).list();
 
-    expect(restored.schemaVersion).toBe(2);
+    expect(restored.schemaVersion).toBe(3);
     expect(restored.lastUsedRecipe).toEqual(recipe);
-    expect(JSON.parse(await readFile(indexPath, 'utf8'))).toMatchObject({ schemaVersion: 2 });
+    expect(JSON.parse(await readFile(indexPath, 'utf8'))).toMatchObject({ schemaVersion: 3 });
   });
 });

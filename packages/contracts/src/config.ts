@@ -37,6 +37,87 @@ export const DEFAULT_MAX_RESOURCE_BYTES = 25 * 1024 * 1024;
 export const DEFAULT_MAX_CAPTURE_RESOURCE_BYTES = 512 * 1024 * 1024;
 export const DEFAULT_RESOURCE_BODY_CONCURRENCY = 3;
 
+export const RouteGlobSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(1_024)
+  .regex(/^\/(?!\/)[^\s\\\0#]*$/u, 'Route globs must start with one slash and omit fragments');
+
+export const CrawlSeedSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(8_192)
+  .refine((value) => {
+    if (/^\/(?!\/)[^#\s]*$/u.test(value)) return true;
+    return HttpUrlSchema.safeParse(value).success;
+  }, 'Seeds must be an absolute route or HTTP(S) URL without a fragment');
+
+export const ReadinessStateSchema = z.enum(['domcontentloaded', 'load', 'networkidle']);
+
+export const ScenarioStepNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(
+    /^[a-z0-9][a-z0-9._-]*$/u,
+    'Scenario step names must use lowercase letters, numbers, dots, dashes, or underscores',
+  );
+
+const ScenarioSelectorSchema = z
+  .string()
+  .trim()
+  .min(1, 'Scenario selectors cannot be blank')
+  .max(2_048);
+
+export const ScenarioStepSchema = z.discriminatedUnion('action', [
+  z
+    .object({
+      name: ScenarioStepNameSchema,
+      action: z.literal('wait'),
+      durationMs: z.number().int().min(0).max(30_000),
+    })
+    .strict(),
+  z
+    .object({
+      name: ScenarioStepNameSchema,
+      action: z.literal('click'),
+      selector: ScenarioSelectorSchema,
+    })
+    .strict(),
+  z
+    .object({
+      name: ScenarioStepNameSchema,
+      action: z.literal('hover'),
+      selector: ScenarioSelectorSchema,
+    })
+    .strict(),
+  z
+    .object({
+      name: ScenarioStepNameSchema,
+      action: z.literal('focus'),
+      selector: ScenarioSelectorSchema,
+    })
+    .strict(),
+  z
+    .object({
+      name: ScenarioStepNameSchema,
+      action: z.literal('press'),
+      key: z.string().trim().min(1).max(64),
+      selector: ScenarioSelectorSchema.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      name: ScenarioStepNameSchema,
+      action: z.literal('dismiss'),
+      selector: ScenarioSelectorSchema.optional(),
+    })
+    .strict(),
+]);
+
 function makeDefaultViewports(): Array<z.infer<typeof ViewportSchema>> {
   return DEFAULT_VIEWPORTS.map((viewport) => ({ ...viewport }));
 }
@@ -48,6 +129,15 @@ export const CrawlConfigSchema = z
     maxPages: z.number().int().min(1).max(500).default(25),
     sameOriginOnly: z.boolean().default(true),
     includeSubdomains: z.boolean().default(false),
+    includeRouteGlobs: z.array(RouteGlobSchema).max(100).default([]),
+    excludeRouteGlobs: z.array(RouteGlobSchema).max(100).default([]),
+    seedUrls: z.array(CrawlSeedSchema).max(100).default([]),
+    discoverSitemap: z.boolean().default(false),
+    respectRobotsTxt: z.boolean().default(true),
+    requestDelayMs: z.number().int().min(0).max(60_000).default(0),
+    readiness: ReadinessStateSchema.default('domcontentloaded'),
+    waitForSelector: ScenarioSelectorSchema.nullable().default(null),
+    scenario: z.array(ScenarioStepSchema).max(32).default([]),
     viewports: z.array(ViewportSchema).min(1).max(8).default(makeDefaultViewports),
     pageTimeoutMs: z.number().int().min(1_000).max(300_000).default(30_000),
     crawlConcurrency: z.number().int().min(1).max(8).default(3),
@@ -86,6 +176,37 @@ export const CrawlConfigSchema = z
       }
       names.add(viewport.name);
     }
+
+    const uniqueCollections = [
+      ['includeRouteGlobs', config.includeRouteGlobs],
+      ['excludeRouteGlobs', config.excludeRouteGlobs],
+      ['seedUrls', config.seedUrls],
+    ] as const;
+    for (const [field, values] of uniqueCollections) {
+      const seen = new Set<string>();
+      for (const [index, value] of values.entries()) {
+        if (seen.has(value)) {
+          context.addIssue({
+            code: 'custom',
+            message: `Duplicate ${field} entry: ${value}`,
+            path: [field, index],
+          });
+        }
+        seen.add(value);
+      }
+    }
+
+    const scenarioNames = new Set<string>();
+    for (const [index, step] of config.scenario.entries()) {
+      if (scenarioNames.has(step.name)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Duplicate scenario step name: ${step.name}`,
+          path: ['scenario', index, 'name'],
+        });
+      }
+      scenarioNames.add(step.name);
+    }
   });
 
 export const DEFAULT_CRAWL_CONFIG = CrawlConfigSchema.parse({});
@@ -99,6 +220,10 @@ export const CrawlRequestSchema = z
   .strict();
 
 export type BrowserEngine = z.infer<typeof BrowserEngineSchema>;
+export type CrawlSeed = z.infer<typeof CrawlSeedSchema>;
+export type ReadinessState = z.infer<typeof ReadinessStateSchema>;
+export type RouteGlob = z.infer<typeof RouteGlobSchema>;
+export type ScenarioStep = z.infer<typeof ScenarioStepSchema>;
 export type ViewportName = z.infer<typeof ViewportNameSchema>;
 export type Viewport = z.infer<typeof ViewportSchema>;
 export type CrawlConfig = z.infer<typeof CrawlConfigSchema>;

@@ -354,8 +354,8 @@ describe('runCli', () => {
     expect(pullHelpOutput.stdout()).toContain('--proxy-jitter <min:max>');
     expect(pullHelpOutput.stdout()).toContain('--user-agent <value>');
     expect(pullHelpOutput.stdout()).toContain('sitepull pull example.com');
-    expect(SITEPULL_VERSION).toBe('0.5.0');
-    expect(versionOutput.stdout()).toContain('sitepull/0.5.0');
+    expect(SITEPULL_VERSION).toBe('0.6.0');
+    expect(versionOutput.stdout()).toContain('sitepull/0.6.0');
   });
 
   it('advertises only Chromium in system-browser package help', async () => {

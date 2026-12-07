@@ -28,6 +28,15 @@ describe('crawl configuration contracts', () => {
       maxPages: 25,
       sameOriginOnly: true,
       includeSubdomains: false,
+      includeRouteGlobs: [],
+      excludeRouteGlobs: [],
+      seedUrls: [],
+      discoverSitemap: false,
+      respectRobotsTxt: true,
+      requestDelayMs: 0,
+      readiness: 'domcontentloaded',
+      waitForSelector: null,
+      scenario: [],
       viewports: [VIEWPORT_PRESETS.desktop, VIEWPORT_PRESETS.mobile],
       pageTimeoutMs: 30_000,
       crawlConcurrency: 3,
@@ -95,6 +104,35 @@ describe('crawl configuration contracts', () => {
     expect(
       CrawlConfigSchema.safeParse({
         executeDownloadedJavascript: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates crawl scope and deterministic named scenario steps', () => {
+    const parsed = CrawlConfigSchema.parse({
+      includeRouteGlobs: ['/docs/**'],
+      excludeRouteGlobs: ['/docs/private/**'],
+      seedUrls: ['/docs/start', 'https://example.com/docs/reference'],
+      discoverSitemap: true,
+      requestDelayMs: 250,
+      readiness: 'networkidle',
+      waitForSelector: '#app-ready',
+      scenario: [
+        { name: 'open-menu', action: 'click', selector: '[aria-label="Menu"]' },
+        { name: 'settle', action: 'wait', durationMs: 200 },
+        { name: 'close-menu', action: 'press', key: 'Escape' },
+      ],
+    });
+
+    expect(parsed.respectRobotsTxt).toBe(true);
+    expect(parsed.scenario.map((step) => step.name)).toEqual(['open-menu', 'settle', 'close-menu']);
+    expect(CrawlConfigSchema.safeParse({ includeRouteGlobs: ['docs/**'] }).success).toBe(false);
+    expect(
+      CrawlConfigSchema.safeParse({
+        scenario: [
+          { name: 'same', action: 'wait', durationMs: 1 },
+          { name: 'same', action: 'dismiss' },
+        ],
       }).success,
     ).toBe(false);
   });

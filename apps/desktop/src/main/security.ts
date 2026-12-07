@@ -13,8 +13,8 @@ import {
 } from 'electron';
 
 import type { CaptureRegistry } from './capture-registry.js';
-import { isCaptureScreenshotSafeToDecode } from './capture-image.js';
-import { CAPTURE_SCHEME, parseCaptureScreenshotUrl } from './capture-url.js';
+import { safeCaptureImageContentType } from './capture-image.js';
+import { CAPTURE_SCHEME, parseCaptureArtifactUrl } from './capture-url.js';
 import { desktopWindowChrome, desktopWindowIconPath } from './platform.js';
 
 export const RENDERER_CSP = [
@@ -188,21 +188,36 @@ export function assertTrustedIpcSender(
 
 export function installCaptureProtocol(registry: CaptureRegistry): void {
   protocol.handle(CAPTURE_SCHEME, async (request) => {
-    const parsed = parseCaptureScreenshotUrl(request.url);
-    if (parsed === null) return new Response('Not found', { status: 404 });
+    const parsed = parseCaptureArtifactUrl(request.url);
+    if (parsed === null || request.method !== 'GET')
+      return new Response('Not found', { status: 404 });
 
     try {
-      const screenshotPath = await registry.resolveRelative(parsed.captureId, parsed.relativePath);
-      const screenshotStats = await stat(screenshotPath);
-      if (
-        !screenshotStats.isFile() ||
-        screenshotStats.size > 100 * 1024 * 1024 ||
-        !(await isCaptureScreenshotSafeToDecode(screenshotPath))
-      ) {
+      const preview = await registry.resolvePreviewFile(parsed.captureId, parsed.relativePath);
+      const screenshotStats = await stat(preview.filePath);
+      if (!screenshotStats.isFile() || screenshotStats.size > 100 * 1024 * 1024) {
         return new Response('Not found', { status: 404 });
       }
-      return net.fetch(pathToFileURL(screenshotPath).href, {
+      const contentType = await safeCaptureImageContentType(
+        preview.filePath,
+        preview.kind,
+        preview.contentType,
+      );
+      if (contentType === null) return new Response('Not found', { status: 404 });
+      const fileResponse = await net.fetch(pathToFileURL(preview.filePath).href, {
         bypassCustomProtocolHandlers: true,
+      });
+      return new Response(fileResponse.body, {
+        status: fileResponse.status,
+        headers: {
+          'Cache-Control': 'no-store',
+          'Content-Type': contentType,
+          'Content-Security-Policy':
+            contentType === 'image/svg+xml'
+              ? "default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+              : "default-src 'none'",
+          'X-Content-Type-Options': 'nosniff',
+        },
       });
     } catch {
       return new Response('Not found', {

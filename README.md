@@ -42,7 +42,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
   -File "$env:TEMP\sitepull-install.ps1"
 ```
 
-`ExecutionPolicy Bypass` applies only to that installer process; it does not change the machine's PowerShell policy. The quick installer installs the desktop application on macOS, Ubuntu, Debian, and Windows. On Fedora and Alpine it installs the native headless-only CLI globally as `sitepull`. Use `--dry-run` (PowerShell: `-DryRun`) to preview the exact selection without network or filesystem changes, or `--version 0.5.0` (PowerShell: `-Version 0.5.0`) to pin a release.
+`ExecutionPolicy Bypass` applies only to that installer process; it does not change the machine's PowerShell policy. The quick installer installs the desktop application on macOS, Ubuntu, Debian, and Windows. On Fedora and Alpine it installs the native headless-only CLI globally as `sitepull`. Use `--dry-run` (PowerShell: `-DryRun`) to preview the exact selection without network or filesystem changes, or `--version 0.6.0` (PowerShell: `-Version 0.6.0`) to pin a release.
 
 Prefer to install by hand? Every package, checksum, and provenance record remains available on the [GitHub Releases page](https://github.com/isaiahneal/sitepull/releases/latest). These are community builds without Apple Developer ID or Microsoft Authenticode signing; review [Distribution trust](#distribution-trust) for the operating-system prompts and verification options.
 
@@ -59,7 +59,7 @@ Prefer to install by hand? Every package, checksum, and provenance record remain
 - Deterministic repeated DOM/style signatures surfaced as inferred component candidates
 - Capture-coverage reporting in both `AI_CONTEXT.md` and the desktop Overview, including failed pages, unavailable resources, and retry recoveries
 - AI Pack and Full Capture ZIP exports from both the desktop app and the shared core engine
-- A native desktop inspector with searchable history, saved capture recipes, **Capture Again**, and Overview, Pages, Design, Components, Assets, Files, and Logs workspaces
+- A native desktop inspector with searchable history, saved capture recipes, **Capture Again**, and Overview, Pages, Compare, Design, Components, Assets, Files, and Logs workspaces
 - A first-class, script-friendly CLI that is headless by default
 - Single- or multi-proxy outbound routing with ordered or random selection, bounded jitter, and ephemeral Basic credentials
 - A reproducible User-Agent string override through `--user-agent` or the desktop preset/custom picker
@@ -80,7 +80,7 @@ Release packages are published on the [GitHub Releases page](https://github.com/
 
 Each desktop package contains its own Playwright WebKit runtime. Fedora and Alpine install `sitepull` globally at `/usr/bin/sitepull` and use the distribution's native Chromium headless-shell package, avoiding an unsupported Ubuntu/glibc browser transplant. Release artifacts are built and clean-install tested against their named operating system.
 
-The community `v0.5.0` artifacts are not backed by Apple Developer ID, Microsoft Authenticode, or a persistent Linux repository key. See [Distribution trust](#distribution-trust) before installing a release artifact.
+The community `v0.6.0` artifacts are not backed by Apple Developer ID, Microsoft Authenticode, or a persistent Linux repository key. See [Distribution trust](#distribution-trust) before installing a release artifact.
 
 ## Requirements
 
@@ -100,15 +100,15 @@ Chromium and Firefox are optional CLI/development engines and require their corr
 On Fedora 44, download the RPM from the current release and install it with DNF:
 
 ```bash
-sudo dnf install ./sitepull-cli-0.5.0-1.fc44.x86_64.rpm
+sudo dnf install ./sitepull-cli-0.6.0-1.fc44.x86_64.rpm
 sitepull pull example.com --headless --ai-pack --zip
 ```
 
 On Alpine 3.24, download both the APK and its release-specific public key. From a root shell (for example, `su -`, or `doas` when configured), install the attested key before the signed package:
 
 ```bash
-install -m 0644 sitepull-alpine-v0.5.0.rsa.pub /etc/apk/keys/
-apk add ./sitepull-cli-0.5.0-r0.apk
+install -m 0644 sitepull-alpine-v0.6.0.rsa.pub /etc/apk/keys/
+apk add ./sitepull-cli-0.6.0-r0.apk
 ```
 
 Then run Sitepull as your regular user:
@@ -249,6 +249,12 @@ Available options:
 
 Run `sitepull --help` for the complete command reference. Progress and summaries go to stderr while the final artifact path goes to stdout, making quiet mode suitable for scripts. Exit codes are `0` for success, `1` for capture failure, `2` for invalid usage, and `130` for cancellation.
 
+To capture a specific section, supply a starting route that matches the filter. Additional seeds and sitemap discovery can bring other matching pages into scope.
+
+```bash
+sitepull pull https://example.com/docs/ --include-route '/docs/**' --sitemap --max-pages 10
+```
+
 ## Desktop workflow
 
 Run `pnpm dev`, enter a host or URL, adjust Advanced Settings if needed, and choose **Pull Site**. Sitepull reports real stage and counter events from the core engine rather than a simulated percentage. Cancellation stops the crawl and closes Playwright resources.
@@ -260,12 +266,15 @@ While the application process remains open, the renderer reconciles capture stat
 The default desktop output parent is the platform Documents directory under `Sitepull`. A native folder picker can authorize another parent. Completed captures can be inspected across:
 
 - **Overview** — capture health, retry recovery, HTTP/body resource gaps, element bounds, stylesheet access, screenshots, palette, typography, routes, candidates, and export estimates
-- **Pages** — route browser with desktop/mobile and viewport/full-page toggles
+- **Pages** — choose a viewport or recorded interaction, then use **Inspect** to select elements on the screenshot and read their bounds and styles
+- **Compare** — select a previous capture to review route, screenshot, design, asset, and capture-health changes
 - **Design** — colors, type, spacing, radii, shadows, and CSS variables
 - **Components** — inferred repeated patterns with confidence and evidence
 - **Assets** — categorized and filterable delivered resources
 - **Files** — bounded, read-only project tree and text preview
 - **Logs** — structured capture events and persisted logs
+
+Choose **Import capture** to reopen a local Sitepull folder that contains `manifest.json`. In a capture, **Build from Capture** and **Compare with Implementation** copy a brief with the routes and evidence you select. The **Compare** tab compares two Sitepull captures directly.
 
 Recents are stored in the operating system's application-support directory. Missing or externally deleted captures degrade gracefully.
 
@@ -380,12 +389,12 @@ Build every desktop target on its native operating system and architecture. The 
 
 Electron fuses harden every package. Local macOS packages are stripped of AppleDouble sidecars, re-signed ad hoc after fuse mutation, and verified for internal signature consistency both before and after DMG creation. The quick installer verifies that seal again before replacing an existing app. Ad-hoc signing is not an Apple Developer ID signature and cannot be notarized. The community artifacts do not claim hardened runtime, and Sitepull does not weaken the bundle with the disable-library-validation entitlement. A hardened-runtime, notarized macOS distribution requires an Apple Developer identity and notarization credentials.
 
-Windows packages likewise require an Authenticode certificate for publisher trust, and Linux packages require a persistent repository/package-signing workflow for durable publisher trust. Those private credentials are intentionally absent from this public repository and its `v0.5.0` community builds. The Alpine APK is signed by a release-specific key published beside it; verify the key's checksum and GitHub provenance before installing it. That key authenticates the matching release artifact, but it is not a long-lived Alpine repository identity.
+Windows packages likewise require an Authenticode certificate for publisher trust, and Linux packages require a persistent repository/package-signing workflow for durable publisher trust. Those private credentials are intentionally absent from this public repository and its `v0.6.0` community builds. The Alpine APK is signed by a release-specific key published beside it; verify the key's checksum and GitHub provenance before installing it. That key authenticates the matching release artifact, but it is not a long-lived Alpine repository identity.
 
 For tagged releases produced by the current workflow, GitHub Actions requires exactly fourteen native packages plus the two quick installers, generates `SHA256SUMS.txt`, verifies that it covers and matches all sixteen payloads before publication, and records Sigstore-backed SLSA provenance attestations for every release asset and for the checksum manifest itself. After downloading an asset, verify its provenance with GitHub CLI:
 
 ```bash
-gh attestation verify ./Sitepull-0.5.0-arm64.dmg \
+gh attestation verify ./Sitepull-0.6.0-arm64.dmg \
   --repo isaiahneal/sitepull \
   --signer-workflow isaiahneal/sitepull/.github/workflows/distribution.yml
 ```
@@ -406,9 +415,9 @@ An attestation proves which repository and workflow produced the exact bytes; it
 - WebKit page workers are disabled during capture so worker-only WebTransport cannot bypass the validated HTTP proxy. Sites that require dedicated/shared workers for rendering may lose that worker-driven behavior; Chromium and Firefox instead use engine-level non-proxied transport restrictions.
 - Node's system destination-DNS lookup has no hard cancellation API. Sitepull abandons an aborted request before opening a connection, but a stalled operating-system resolver call can delay final cleanup until that lookup returns.
 - Resource-body capture defaults to 25 MiB per response, 512 MiB across the capture, and three concurrent body reads. Responses without a trustworthy content length still require one complete in-memory Playwright buffer before their actual size can be enforced.
-- Responsive screenshots reuse one stabilized page and resize it through the configured viewports. DOM/computed-style evidence is extracted at the first configured viewport, so JavaScript or server behavior selected only during an initial viewport-specific load requires a separate capture.
+- Each configured viewport loads in a fresh browser context. The main page summary uses the first viewport. Per-viewport and interaction evidence lives under each page’s `states/` folder.
 - Component names and semantic design roles are deterministic inferences. Raw measurements, frequencies, routes, and signatures remain available for downstream judgment.
-- Official publisher signing, macOS hardened runtime, and notarization are not configured for the public `v0.5.0` artifacts. GitHub attestations establish workflow provenance, not publisher identity.
+- Official publisher signing, macOS hardened runtime, and notarization are not configured for the public `v0.6.0` artifacts. GitHub attestations establish workflow provenance, not publisher identity.
 
 ## License
 

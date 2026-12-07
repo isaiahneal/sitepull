@@ -8,6 +8,8 @@ import {
   MAX_PROXY_POOL_ENTRIES,
   ProxyPoolRequestSchema,
   ProxySelectionModeSchema,
+  ReadinessStateSchema,
+  ScenarioStepSchema,
   normalizeHttpUrlInput,
   VIEWPORT_PRESETS,
   type CrawlRequest,
@@ -16,6 +18,8 @@ import {
   type ProxyJitter,
   type ProxyPoolRequest,
   type ProxySelectionMode,
+  type ReadinessState,
+  type ScenarioStep,
   type Viewport,
 } from '@sitepull/contracts';
 
@@ -29,6 +33,15 @@ export interface RawPullOptions extends Readonly<Record<string, unknown>> {
   readonly headed?: unknown;
   readonly headless?: unknown;
   readonly timeout?: unknown;
+  readonly includeRoute?: unknown;
+  readonly excludeRoute?: unknown;
+  readonly seed?: unknown;
+  readonly sitemap?: unknown;
+  readonly ignoreRobots?: unknown;
+  readonly requestDelay?: unknown;
+  readonly readiness?: unknown;
+  readonly waitForSelector?: unknown;
+  readonly scenarioStep?: unknown;
   readonly proxy?: unknown;
   readonly proxySelection?: unknown;
   readonly proxyJitter?: unknown;
@@ -158,6 +171,32 @@ function parseTimeoutMilliseconds(value: unknown): number | undefined {
     throw new UsageError('--timeout supports at most millisecond precision.');
   }
   return milliseconds;
+}
+
+function parseReadiness(value: unknown): ReadinessState | undefined {
+  const input = optionalString(value, '--readiness');
+  if (input === undefined) return undefined;
+  const parsed = ReadinessStateSchema.safeParse(input.toLowerCase());
+  if (!parsed.success) {
+    throw new UsageError('--readiness must be domcontentloaded, load, or networkidle.');
+  }
+  return parsed.data;
+}
+
+function parseScenarioSteps(value: unknown): ScenarioStep[] {
+  return repeatedStrings(value, '--scenario-step').map((input, index) => {
+    let json: unknown;
+    try {
+      json = JSON.parse(input);
+    } catch {
+      throw new UsageError(`--scenario-step ${index + 1} must be a valid JSON object.`);
+    }
+    const parsed = ScenarioStepSchema.safeParse(json);
+    if (!parsed.success) {
+      throw new UsageError(`--scenario-step ${index + 1}: ${formatContractError(parsed.error)}`);
+    }
+    return parsed.data;
+  });
 }
 
 function parseProxySelection(value: unknown): ProxySelectionMode | undefined {
@@ -350,6 +389,18 @@ export function parsePullCommand(
   }
   const viewports = parseViewports(options.viewports);
   const pageTimeoutMs = parseTimeoutMilliseconds(options.timeout);
+  const includeRouteGlobs = repeatedStrings(options.includeRoute, '--include-route');
+  const excludeRouteGlobs = repeatedStrings(options.excludeRoute, '--exclude-route');
+  const seedUrls = repeatedStrings(options.seed, '--seed');
+  const discoverSitemap = optionalBoolean(options.sitemap, '--sitemap');
+  const ignoreRobots = optionalBoolean(options.ignoreRobots, '--ignore-robots');
+  const requestDelayMs = optionalInteger(options.requestDelay, '--request-delay');
+  if (requestDelayMs !== undefined && (requestDelayMs < 0 || requestDelayMs > 60_000)) {
+    throw new UsageError('--request-delay must be between 0 and 60000 milliseconds.');
+  }
+  const readiness = parseReadiness(options.readiness);
+  const waitForSelector = optionalString(options.waitForSelector, '--wait-for-selector');
+  const scenario = parseScenarioSteps(options.scenarioStep);
   const proxyPool = parseProxyPool(options, environment);
   const userAgent = optionalString(options.userAgent, '--user-agent');
   const includeSubdomains = optionalBoolean(options.includeSubdomains, '--include-subdomains');
@@ -376,6 +427,15 @@ export function parsePullCommand(
       ...(engine === undefined ? {} : { engine }),
       ...(viewports === undefined ? {} : { viewports }),
       ...(pageTimeoutMs === undefined ? {} : { pageTimeoutMs }),
+      includeRouteGlobs,
+      excludeRouteGlobs,
+      seedUrls,
+      discoverSitemap,
+      respectRobotsTxt: !ignoreRobots,
+      ...(requestDelayMs === undefined ? {} : { requestDelayMs }),
+      ...(readiness === undefined ? {} : { readiness }),
+      ...(waitForSelector === undefined ? {} : { waitForSelector }),
+      scenario,
       ...(userAgent === undefined ? {} : { userAgent }),
       includeSubdomains,
       headed,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ViewportSchema } from './config.js';
 import { HttpUrlSchema, IsoDateTimeSchema, NonNegativeIntegerSchema } from './primitives.js';
 
 const CssValueSchema = z.string().max(4_096);
@@ -135,6 +136,8 @@ export const ElementsManifestSchema = z
     schemaVersion: z.literal(1),
     pageUrl: HttpUrlSchema,
     capturedAt: IsoDateTimeSchema,
+    /** Optional so element manifests written before viewport-specific evidence remain readable. */
+    viewport: ViewportSchema.optional(),
     elementCount: NonNegativeIntegerSchema,
     truncated: z.boolean(),
     maxElements: z.number().int().positive(),

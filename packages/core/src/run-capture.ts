@@ -11,6 +11,7 @@ import {
   LinksManifestSchema,
   NetworkManifestSchema,
   PageManifestSchema,
+  ScenarioStatesManifestSchema,
   SITEPULL_VERSION,
   SitepullMetadataSchema,
   type CaptureEvent,
@@ -29,12 +30,18 @@ import type { Browser, BrowserContext, BrowserType } from 'playwright';
 
 import { generateAiContext, generatedCaptureReadme } from './ai-context.js';
 import { analyzeSiteDesign, designSystemMarkdown, type AnalyzablePage } from './analyze.js';
-import { mapWithConcurrency, throwIfAborted } from './async.js';
+import { abortableDelay, mapWithConcurrency, throwIfAborted } from './async.js';
 import {
   installUntrustedPageNetworkGuards,
   untrustedBrowserLaunchOptions,
 } from './browser-network-policy.js';
 import { capturePage, type CapturedResourcePayload } from './capture-page.js';
+import {
+  parseRobotsTxt,
+  parseSitemapXml,
+  routePolicySkipReason,
+  type RobotsPolicy,
+} from './crawl-policy.js';
 import { asSitepullError, SitepullError } from './errors.js';
 import { selectExportFiles } from './export.js';
 import { createJsonLinesLogger, type SitepullLogger } from './logger.js';
@@ -89,6 +96,14 @@ interface QueueEntry {
   readonly depth: number;
 }
 
+type CrawlAdmissionDecision =
+  | ReturnType<typeof evaluateDiscoveredUrl>
+  | {
+      readonly accepted: false;
+      readonly href: string;
+      readonly reason: 'include-filter' | 'exclude-filter' | 'robots-disallowed';
+    };
+
 const INTERNAL_TO_CONTRACT_KIND: Readonly<Record<ResourceKind, ContractResourceKind>> = {
   html: 'html',
   css: 'css',
@@ -130,10 +145,47 @@ function httpUrlOrNull(value: string | null): string | null {
   }
 }
 
-function mapSkipReason(reason: UrlSkipReason): SkippedUrl['reason'] {
+function mapSkipReason(
+  reason: UrlSkipReason | 'include-filter' | 'exclude-filter' | 'robots-disallowed',
+): SkippedUrl['reason'] {
   if (reason === 'query-variant-limit') return 'query-variant-limit';
   if (reason === 'url-limit') return 'page-limit';
   return reason;
+}
+
+const MAX_ROBOTS_BYTES = 1024 * 1024;
+const MAX_SITEMAP_BYTES = 5 * 1024 * 1024;
+const MAX_SITEMAP_DOCUMENTS = 10;
+
+async function fetchCrawlControlText(options: {
+  url: string;
+  maxBytes: number;
+  allowPrivateHosts: boolean;
+  timeoutMs: number;
+  connectionFactory: OutboundRouter['open'];
+  userAgent: string | null;
+  signal?: AbortSignal;
+}): Promise<{ readonly finalUrl: string; readonly status: number; readonly text: string }> {
+  const opened = await fetchValidatedResource(options.url, {
+    allowPrivateHosts: options.allowPrivateHosts,
+    timeoutMs: options.timeoutMs,
+    connectionFactory: options.connectionFactory,
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+    headersForUrl: () => ({
+      'user-agent': options.userAgent ?? `Sitepull/${SITEPULL_VERSION}`,
+      accept: 'text/plain, application/xml, text/xml;q=0.9, */*;q=0.1',
+    }),
+  });
+  try {
+    const body = await readBoundedResponseBody(opened.response, options.maxBytes, options.signal);
+    return {
+      finalUrl: opened.finalUrl,
+      status: opened.response.status,
+      text: body.toString('utf8'),
+    };
+  } finally {
+    await cancelResponseBody(opened.response);
+  }
 }
 
 function serializeError(error: SitepullError): ReturnType<SitepullError['toJSON']> {
@@ -502,6 +554,7 @@ export async function runCapture(
 
     emitProgress('launching-browser', 'started', `Launching ${config.engine}.`, normalizedUrl);
     browser = await launchBrowser(config.engine, config.headed, options.chromiumExecutablePath);
+    const activeBrowser = browser;
     outboundRouter = createOutboundRouter({
       connectTimeoutMs: config.pageTimeoutMs,
       ...(options.proxyPool === undefined ? {} : { proxyPool: options.proxyPool }),
@@ -517,7 +570,7 @@ export async function runCapture(
       });
       const activeInferredNetworkProxy = inferredNetworkProxy;
       normalizedUrl = await resolveInferredStartUrl({
-        browser,
+        browser: activeBrowser,
         httpsUrl: normalizedUrl,
         includeSubdomains: config.includeSubdomains,
         allowPrivateHosts,
@@ -555,22 +608,74 @@ export async function runCapture(
       outboundRouter: activeOutboundRouter,
     });
     const activeContextNetworkProxies = contextNetworkProxies;
-    contexts = await createContexts({
-      browser,
-      sourceUrl: normalizedUrl,
-      sameOriginOnly: config.sameOriginOnly,
-      includeSubdomains: config.includeSubdomains,
-      pageTimeoutMs: config.pageTimeoutMs,
-      proxyServers: activeContextNetworkProxies.map((proxy) => proxy.serverUrl),
-      userAgent: config.userAgent,
-      engine: config.engine,
-    });
     emitProgress('launching-browser', 'completed', `${config.engine} launched.`, normalizedUrl);
 
-    const seen = new Set<string>([normalizedUrl]);
+    const defaultPolicy: RobotsPolicy = { sitemaps: [], allows: () => true };
+    const closedPolicy: RobotsPolicy = { sitemaps: [], allows: () => false };
+    const policies = new Map<string, RobotsPolicy>();
+    const policyFor = async (url: string): Promise<RobotsPolicy> => {
+      if (!config.respectRobotsTxt) return defaultPolicy;
+      const origin = new URL(url).origin;
+      const cached = policies.get(origin);
+      if (cached) return cached;
+      if (policies.size >= config.maxPages) return closedPolicy;
+      let robotsPolicy = defaultPolicy;
+      const robotsUrl = new URL('/robots.txt', origin).href;
+      try {
+        const fetched = await fetchCrawlControlText({
+          url: robotsUrl,
+          maxBytes: MAX_ROBOTS_BYTES,
+          allowPrivateHosts,
+          timeoutMs: config.pageTimeoutMs,
+          connectionFactory: openNetworkConnection,
+          userAgent: config.userAgent,
+          ...(options.signal === undefined ? {} : { signal: options.signal }),
+        });
+        if (fetched.status >= 200 && fetched.status < 300) {
+          robotsPolicy = parseRobotsTxt(fetched.text, origin);
+          await log('info', 'Loaded the site robots policy.', 'discovering-routes', {
+            url: fetched.finalUrl,
+            sitemapDirectives: robotsPolicy.sitemaps.length,
+          });
+        } else if (fetched.status >= 400 && fetched.status < 500) {
+          await log('debug', 'No applicable robots policy was returned.', 'discovering-routes', {
+            url: fetched.finalUrl,
+            status: fetched.status,
+          });
+        } else {
+          robotsPolicy = closedPolicy;
+          await log(
+            'warn',
+            'The robots policy was temporarily unavailable; route admission is fail-closed for this run.',
+            'discovering-routes',
+            { url: fetched.finalUrl, status: fetched.status },
+          );
+        }
+      } catch (error) {
+        if (
+          error instanceof SitepullError &&
+          (error.code === 'CAPTURE_CANCELLED' || error.code.startsWith('UPSTREAM_PROXY_'))
+        )
+          throw error;
+        robotsPolicy = closedPolicy;
+        await log(
+          'warn',
+          'The robots policy could not be reached; route admission is fail-closed for this run.',
+          'discovering-routes',
+          {
+            url: robotsUrl,
+            error: error instanceof Error ? error.message : String(error),
+          },
+        );
+      }
+      policies.set(origin, robotsPolicy);
+      return robotsPolicy;
+    };
+
+    const seen = new Set<string>();
     const queryVariants = new Map<string, Set<string>>();
-    const queue: QueueEntry[] = [{ url: normalizedUrl, depth: 0 }];
-    discoveredPages = 1;
+    const queue: QueueEntry[] = [];
+    discoveredPages = 0;
     const skippedUrls: SkippedUrl[] = [];
     const pageManifests: PageManifest[] = [];
     const analyzablePages: AnalyzablePage[] = [];
@@ -578,10 +683,10 @@ export async function runCapture(
     let crawlStarted = false;
     let lastPageFailure: SitepullError | undefined;
 
-    const considerLink = (
+    const considerLink = async (
       href: string,
       sourceUrl: string,
-    ): ReturnType<typeof evaluateDiscoveredUrl> => {
+    ): Promise<CrawlAdmissionDecision> => {
       let candidatePolicyUrl = normalizedUrl;
       if (!config.sameOriginOnly) {
         try {
@@ -595,8 +700,17 @@ export async function runCapture(
         includeSubdomains: config.sameOriginOnly ? config.includeSubdomains : true,
       });
       if (!decision.accepted) return decision;
+      const routeSkip = routePolicySkipReason(
+        decision.url,
+        config.includeRouteGlobs,
+        config.excludeRouteGlobs,
+      );
+      if (routeSkip !== null) return { accepted: false as const, href, reason: routeSkip };
       if (seen.has(decision.url)) return { accepted: false, href, reason: 'duplicate' };
       if (seen.size >= config.maxPages) return { accepted: false, href, reason: 'url-limit' };
+      if (!(await policyFor(decision.url)).allows(decision.url)) {
+        return { accepted: false as const, href, reason: 'robots-disallowed' as const };
+      }
       const parsed = new URL(decision.url);
       if (parsed.search !== '') {
         const key = `${parsed.origin}${parsed.pathname}`;
@@ -611,10 +725,98 @@ export async function runCapture(
       return decision;
     };
 
-    const recordResource = async (
-      payload: CapturedResourcePayload,
-      context: BrowserContext,
+    const enqueueConfiguredUrl = async (
+      href: string,
+      sourceUrl: string,
+      discoveredOn: string | null,
+      detail: string,
     ): Promise<void> => {
+      const decision = await considerLink(href, sourceUrl);
+      if (decision.accepted) {
+        queue.push({ url: decision.url, depth: 0 });
+        discoveredPages += 1;
+        return;
+      }
+      let skippedUrl = href;
+      try {
+        skippedUrl = canonicalizeUrl(href, { baseUrl: sourceUrl });
+      } catch {
+        // Preserve the original value as skip evidence when it cannot be normalized.
+      }
+      skippedUrls.push({
+        url: skippedUrl,
+        discoveredOn,
+        reason: mapSkipReason(decision.reason),
+        detail,
+      });
+    };
+
+    await enqueueConfiguredUrl(normalizedUrl, normalizedUrl, null, 'Configured starting URL.');
+    for (const seed of config.seedUrls) {
+      await enqueueConfiguredUrl(seed, normalizedUrl, null, 'Configured explicit seed.');
+    }
+
+    if (config.discoverSitemap) {
+      const robotsPolicy = await policyFor(normalizedUrl);
+      const pendingSitemaps = [
+        ...(robotsPolicy.sitemaps.length > 0
+          ? robotsPolicy.sitemaps
+          : [new URL('/sitemap.xml', normalizedUrl).href]),
+      ];
+      const seenSitemaps = new Set<string>();
+      while (
+        pendingSitemaps.length > 0 &&
+        seenSitemaps.size < MAX_SITEMAP_DOCUMENTS &&
+        seen.size < config.maxPages
+      ) {
+        throwIfAborted(options.signal);
+        const sitemapUrl = pendingSitemaps.shift();
+        if (sitemapUrl === undefined || seenSitemaps.has(sitemapUrl)) continue;
+        seenSitemaps.add(sitemapUrl);
+        try {
+          const fetched = await fetchCrawlControlText({
+            url: sitemapUrl,
+            maxBytes: MAX_SITEMAP_BYTES,
+            allowPrivateHosts,
+            timeoutMs: config.pageTimeoutMs,
+            connectionFactory: openNetworkConnection,
+            userAgent: config.userAgent,
+            ...(options.signal === undefined ? {} : { signal: options.signal }),
+          });
+          if (fetched.status < 200 || fetched.status >= 300) {
+            await log('warn', 'A sitemap returned a non-success status.', 'discovering-routes', {
+              url: fetched.finalUrl,
+              status: fetched.status,
+            });
+            continue;
+          }
+          const sitemap = parseSitemapXml(fetched.text, fetched.finalUrl);
+          if (sitemap.kind === 'index') {
+            for (const nested of sitemap.urls) {
+              if (!seenSitemaps.has(nested)) pendingSitemaps.push(nested);
+            }
+          } else {
+            for (const candidate of sitemap.urls) {
+              await enqueueConfiguredUrl(
+                candidate,
+                normalizedUrl,
+                fetched.finalUrl,
+                'Discovered in sitemap.',
+              );
+              if (seen.size >= config.maxPages) break;
+            }
+          }
+        } catch (error) {
+          if (error instanceof SitepullError && error.code === 'CAPTURE_CANCELLED') throw error;
+          await log('warn', 'A sitemap could not be loaded.', 'discovering-routes', {
+            url: sitemapUrl,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+    }
+
+    const recordResource = async (payload: CapturedResourcePayload): Promise<void> => {
       const stored = await resourceStore?.record(payload);
       const sourceMapUrl = stored?.sourceMapUrl ?? null;
       if (sourceMapUrl === null || explicitSourceMaps.has(sourceMapUrl)) return;
@@ -636,11 +838,15 @@ export async function runCapture(
               ...(options.proxyPool === undefined
                 ? {}
                 : { connectionFactory: openNetworkConnection }),
-              headersForUrl: async (url) => {
-                const cookies = await context.cookies(url);
-                const cookie = cookies.map(({ name, value }) => `${name}=${value}`).join('; ');
+              headersForUrl: (url) => {
+                const sameOrigin = new URL(url).origin === new URL(payload.finalUrl).origin;
                 return {
-                  ...(cookie === '' ? {} : { cookie }),
+                  ...(sameOrigin && payload.requestCredentials?.cookie !== undefined
+                    ? { cookie: payload.requestCredentials.cookie }
+                    : {}),
+                  ...(sameOrigin && payload.requestCredentials?.authorization !== undefined
+                    ? { authorization: payload.requestCredentials.authorization }
+                    : {}),
                   ...(config.userAgent === null ? {} : { 'user-agent': config.userAgent }),
                 };
               },
@@ -716,6 +922,24 @@ export async function runCapture(
       }
     };
 
+    let pacingTail = Promise.resolve();
+    let nextNavigationAt = 0;
+    const paceNavigation = async (): Promise<void> => {
+      let release = (): void => undefined;
+      const previous = pacingTail;
+      pacingTail = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await previous;
+      try {
+        const delay = Math.max(0, nextNavigationAt - Date.now());
+        if (delay > 0) await abortableDelay(delay, options.signal);
+        nextNavigationAt = Date.now() + config.requestDelayMs;
+      } finally {
+        release();
+      }
+    };
+
     emitProgress('rendering', 'started', 'Rendering the first route.', normalizedUrl);
     while (queue.length > 0) {
       throwIfAborted(options.signal);
@@ -724,16 +948,16 @@ export async function runCapture(
         batch,
         config.crawlConcurrency,
         async (entry, index) => {
-          const context = contexts[index];
           const contextNetworkProxy = activeContextNetworkProxies[index];
-          if (context === undefined || contextNetworkProxy === undefined) {
+          if (contextNetworkProxy === undefined) {
             throw new SitepullError({
               code: 'INTERNAL_ERROR',
-              message: 'Browser context or its isolated network proxy was unavailable.',
+              message: 'The isolated browser network proxy was unavailable.',
             });
           }
           const id = routeSlug(entry.url);
           const screenshotsRelative = `pages/${id}/screenshots`;
+          const statesRelative = `pages/${id}/states`;
           const activeWriter = writer;
           if (activeWriter === undefined) {
             throw new SitepullError({
@@ -742,6 +966,7 @@ export async function runCapture(
             });
           }
           const screenshotsDirectory = await activeWriter.ensureDirectory(screenshotsRelative);
+          const statesDirectory = await activeWriter.ensureDirectory(statesRelative);
           const result = await captureWithPageRetries(
             async (attempt) => {
               const attemptBudget = resourceBudget.createScope();
@@ -749,18 +974,44 @@ export async function runCapture(
               try {
                 if (attempt > 1) {
                   await rm(screenshotsDirectory, { recursive: true, force: true });
+                  await rm(statesDirectory, { recursive: true, force: true });
                   await activeWriter.ensureDirectory(screenshotsRelative);
+                  await activeWriter.ensureDirectory(statesRelative);
                 }
                 const captured = await capturePage({
-                  context,
+                  createContext: async () => {
+                    const [context] = await createContexts({
+                      browser: activeBrowser,
+                      sourceUrl: normalizedUrl,
+                      sameOriginOnly: config.sameOriginOnly,
+                      includeSubdomains: config.includeSubdomains,
+                      pageTimeoutMs: config.pageTimeoutMs,
+                      proxyServers: [contextNetworkProxy.serverUrl],
+                      userAgent: config.userAgent,
+                      engine: config.engine,
+                    });
+                    if (context === undefined) {
+                      throw new SitepullError({
+                        code: 'INTERNAL_ERROR',
+                        message: 'A fresh viewport browser context could not be created.',
+                      });
+                    }
+                    return context;
+                  },
                   url: entry.url,
                   route: routePath(entry.url),
                   viewports: config.viewports,
                   pageTimeoutMs: config.pageTimeoutMs,
+                  readiness: config.readiness,
+                  waitForSelector: config.waitForSelector,
+                  scenario: config.scenario,
                   maxElements: config.maxElementsPerPage,
                   screenshotsDirectory,
                   screenshotRelativeDirectory: screenshotsRelative,
+                  statesDirectory,
+                  stateRelativeDirectory: statesRelative,
                   resourceBudget: attemptBudget,
+                  beforeNavigate: paceNavigation,
                   ...(options.signal === undefined ? {} : { signal: options.signal }),
                 });
                 attemptBudget.commit();
@@ -797,10 +1048,13 @@ export async function runCapture(
           );
           if (result.ok) {
             await Promise.all(
-              result.value.resources.map(async (payload) => recordResource(payload, context)),
+              result.value.resources.map(async (payload) => recordResource(payload)),
             );
           } else {
-            await rm(screenshotsDirectory, { recursive: true, force: true });
+            await Promise.all([
+              rm(screenshotsDirectory, { recursive: true, force: true }),
+              rm(statesDirectory, { recursive: true, force: true }),
+            ]);
           }
           return result.ok
             ? { queue: entry, ok: true as const, data: result.value, attempts: result.attempts }
@@ -878,6 +1132,14 @@ export async function runCapture(
           crawlStarted = true;
         }
 
+        for (const warning of captured.data.warnings) {
+          await log('warn', warning.message, 'capturing-assets', {
+            url: captured.data.finalUrl,
+            code: warning.code,
+            ...(warning.details === undefined ? {} : { details: warning.details }),
+          });
+        }
+
         const linkRecords: PageLink[] = [];
         const pageSkipped: SkippedUrl[] = [];
         for (const link of captured.data.links) {
@@ -921,7 +1183,7 @@ export async function runCapture(
               continue;
             }
           }
-          const decision = considerLink(link.href, captured.data.finalUrl);
+          const decision = await considerLink(link.href, captured.data.finalUrl);
           if (decision.accepted) {
             queue.push({ url: decision.url, depth: captured.queue.depth + 1 });
             discoveredPages += 1;
@@ -984,6 +1246,7 @@ export async function runCapture(
           schemaVersion: 1,
           pageUrl: captured.data.finalUrl,
           capturedAt: new Date().toISOString(),
+          viewport: captured.data.document.viewport,
           elementCount: captured.data.elements.length,
           truncated: captured.data.elementsTruncated,
           maxElements: config.maxElementsPerPage,
@@ -1010,6 +1273,12 @@ export async function runCapture(
           pageUrl: captured.data.finalUrl,
           entries: networkEntries,
         });
+        const scenarioStatesData = ScenarioStatesManifestSchema.parse({
+          schemaVersion: 1,
+          pageUrl: captured.data.finalUrl,
+          baseStates: captured.data.baseStates,
+          states: captured.data.scenarioStates,
+        });
         const pageBase = `pages/${id}`;
         const files = {
           renderedHtml: `${pageBase}/rendered.html`,
@@ -1017,6 +1286,7 @@ export async function runCapture(
           elements: `${pageBase}/elements.json`,
           links: `${pageBase}/links.json`,
           network: `${pageBase}/network.json`,
+          scenarioStates: `${pageBase}/states.json`,
         };
         await Promise.all([
           writer.writeText(files.renderedHtml, captured.data.renderedHtml),
@@ -1024,10 +1294,15 @@ export async function runCapture(
           writer.writeJson(files.elements, elementsData),
           writer.writeJson(files.links, linksData),
           writer.writeJson(files.network, networkData),
+          writer.writeJson(files.scenarioStates, scenarioStatesData),
         ]);
         const screenshotBytes = captured.data.screenshots.reduce(
           (sum, screenshot) =>
             sum + (screenshot.viewportByteSize ?? 0) + (screenshot.fullPageByteSize ?? 0),
+          0,
+        );
+        const scenarioScreenshotBytes = captured.data.scenarioStates.reduce(
+          (sum, state) => sum + state.screenshotByteSize,
           0,
         );
         const pageManifest = PageManifestSchema.parse({
@@ -1051,14 +1326,17 @@ export async function runCapture(
             networkRequests: networkEntries.length,
             capturedResources: captured.data.resources.filter((payload) => payload.body !== null)
               .length,
-            byteSize: screenshotBytes + Buffer.byteLength(captured.data.renderedHtml),
+            byteSize:
+              screenshotBytes +
+              scenarioScreenshotBytes +
+              Buffer.byteLength(captured.data.renderedHtml),
             durationMs: captured.attempts.reduce(
               (total, attempt) => total + attempt.durationMs + (attempt.retryDelayMs ?? 0),
               0,
             ),
           },
           attempts: captured.attempts,
-          errors: [],
+          errors: captured.data.warnings.map(serializeError),
         });
         pageManifests.push(pageManifest);
         analyzablePages.push({
@@ -1084,7 +1362,10 @@ export async function runCapture(
         lastPageFailure ??
         new SitepullError({
           code: 'CRAWL_FAILED',
-          message: 'No HTML page could be captured successfully.',
+          message:
+            pageManifests.length === 0
+              ? 'No pages were eligible for capture. Check the route filters, seeds, and robots.txt policy.'
+              : 'No HTML page could be captured successfully.',
           stage: 'crawling-pages',
           retryable: true,
         })

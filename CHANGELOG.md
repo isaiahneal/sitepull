@@ -2,6 +2,12 @@
 
 All notable Sitepull releases are documented here.
 
+## [0.6.0] - 2026-12-06
+
+- Added capture-folder import, capture comparison, and route-specific implementation briefs.
+- Added per-viewport element inspection and interaction evidence, route filters, seeds, sitemap discovery, robots.txt handling, and readiness settings to desktop and CLI captures.
+- Improved the new-capture form, keyboard feedback, and recent capture history.
+
 ## [0.5.0] - 2026-08-31
 
 ### Added
@@ -151,6 +157,7 @@ All notable Sitepull releases are documented here.
 - PNG dimension and decoded-pixel enforcement at capture time and again before desktop rendering
 - Deterministic fixture site plus unit, integration, packaging, and real-browser acceptance coverage
 
+[0.6.0]: https://github.com/isaiahneal/sitepull/releases/tag/v0.6.0
 [0.5.0]: https://github.com/isaiahneal/sitepull/releases/tag/v0.5.0
 [0.4.1]: https://github.com/isaiahneal/sitepull/releases/tag/v0.4.1
 [0.4.0]: https://github.com/isaiahneal/sitepull/releases/tag/v0.4.0

@@ -11,3 +11,6 @@ apps/desktop/.playwright-browsers/
 apps/desktop/out/
 tests/.artifacts/
 fixtures/site/public/
+
+# Timestamped Sitepull captures written at the workspace root
+/*-20??-??-??T??-??-??Z-*/

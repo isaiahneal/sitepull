@@ -5,14 +5,17 @@ import { useMemo, useState } from 'react';
 import { captureFileUrl, cn, copyText, formatCount, formatDuration } from '../../lib/utils.js';
 import { Input } from '../ui/input.js';
 import { SegmentedControl } from '../ui/segmented-control.js';
+import { ElementInspector } from './ElementInspector.js';
 import { ArtifactImage, EmptyPanel } from './shared.js';
 
 type ImageMode = 'viewport' | 'full';
+type PageView = 'preview' | 'inspect';
 
 export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
   const [selectedId, setSelectedId] = useState(manifest.pages[0]?.id ?? '');
   const [viewportName, setViewportName] = useState('desktop');
   const [imageMode, setImageMode] = useState<ImageMode>('viewport');
+  const [pageView, setPageView] = useState<PageView>('preview');
   const [query, setQuery] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -46,6 +49,18 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
       window.setTimeout(() => setCopied(false), 1_500);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const changePageView = (nextView: PageView) => {
+    setPageView(nextView);
+    if (nextView !== 'inspect') return;
+    const evidenceViewport = manifest.config.viewports[0]?.name;
+    if (
+      evidenceViewport &&
+      selectedPage?.screenshots.some((shot) => shot.viewport.name === evidenceViewport)
+    ) {
+      setViewportName(evidenceViewport);
     }
   };
 
@@ -124,42 +139,66 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
                 onChange={setViewportName}
               />
             ) : null}
+            {pageView === 'preview' ? (
+              <SegmentedControl
+                label="Screenshot framing"
+                value={imageMode}
+                segments={[
+                  { value: 'viewport', label: 'Viewport' },
+                  { value: 'full', label: 'Full page' },
+                ]}
+                onChange={setImageMode}
+              />
+            ) : null}
             <SegmentedControl
-              label="Screenshot framing"
-              value={imageMode}
+              label="Page workspace mode"
+              value={pageView}
               segments={[
-                { value: 'viewport', label: 'Viewport' },
-                { value: 'full', label: 'Full page' },
+                { value: 'preview', label: 'Preview' },
+                { value: 'inspect', label: 'Inspect' },
               ]}
-              onChange={setImageMode}
+              onChange={changePageView}
             />
           </div>
 
-          <div className="relative flex min-h-[420px] flex-1 items-start justify-center overflow-auto bg-[linear-gradient(45deg,rgba(255,255,255,.012)_25%,transparent_25%,transparent_75%,rgba(255,255,255,.012)_75%),linear-gradient(45deg,rgba(255,255,255,.012)_25%,transparent_25%,transparent_75%,rgba(255,255,255,.012)_75%)] bg-[length:18px_18px] bg-[position:0_0,9px_9px] p-5">
-            {selectedScreenshot ? (
-              <ArtifactImage
-                src={captureFileUrl(
-                  manifest.captureId,
-                  imageMode === 'viewport'
-                    ? selectedScreenshot.viewportPath
-                    : selectedScreenshot.fullPagePath,
-                )}
-                alt={`${selectedScreenshot.viewport.name} ${imageMode === 'full' ? 'full-page' : 'viewport'} screenshot for ${selectedPage.route}`}
-                scrollable={imageMode === 'full'}
-                frameClassName={cn(
-                  'shrink-0 rounded-[8px] border border-white/[0.1] bg-white shadow-[0_18px_60px_rgba(0,0,0,.4)]',
-                  selectedScreenshot.viewport.name === 'mobile'
-                    ? 'h-[min(68vh,720px)] w-[min(390px,92%)]'
-                    : 'h-[min(68vh,720px)] w-full max-w-[980px]',
-                )}
-                className={cn('object-top', imageMode === 'full' && 'h-auto object-contain')}
-              />
-            ) : (
-              <div className="grid min-h-[360px] w-full max-w-[800px] place-items-center rounded-lg border border-dashed border-white/[0.08] text-[10px] text-zinc-700">
-                No screenshot is recorded for this page
-              </div>
-            )}
-          </div>
+          {pageView === 'inspect' ? (
+            <ElementInspector
+              key={JSON.stringify([
+                manifest.captureId,
+                selectedPage.id,
+                selectedScreenshot?.viewport.name,
+              ])}
+              manifest={manifest}
+              page={selectedPage}
+              screenshot={selectedScreenshot}
+            />
+          ) : (
+            <div className="relative flex min-h-[420px] flex-1 items-start justify-center overflow-auto bg-[linear-gradient(45deg,rgba(255,255,255,.012)_25%,transparent_25%,transparent_75%,rgba(255,255,255,.012)_75%),linear-gradient(45deg,rgba(255,255,255,.012)_25%,transparent_25%,transparent_75%,rgba(255,255,255,.012)_75%)] bg-[length:18px_18px] bg-[position:0_0,9px_9px] p-5">
+              {selectedScreenshot ? (
+                <ArtifactImage
+                  src={captureFileUrl(
+                    manifest.captureId,
+                    imageMode === 'viewport'
+                      ? selectedScreenshot.viewportPath
+                      : selectedScreenshot.fullPagePath,
+                  )}
+                  alt={`${selectedScreenshot.viewport.name} ${imageMode === 'full' ? 'full-page' : 'viewport'} screenshot for ${selectedPage.route}`}
+                  scrollable={imageMode === 'full'}
+                  frameClassName={cn(
+                    'shrink-0 rounded-[8px] border border-white/[0.1] bg-white shadow-[0_18px_60px_rgba(0,0,0,.4)]',
+                    selectedScreenshot.viewport.name === 'mobile'
+                      ? 'h-[min(68vh,720px)] w-[min(390px,92%)]'
+                      : 'h-[min(68vh,720px)] w-full max-w-[980px]',
+                  )}
+                  className={cn('object-top', imageMode === 'full' && 'h-auto object-contain')}
+                />
+              ) : (
+                <div className="grid min-h-[360px] w-full max-w-[800px] place-items-center rounded-lg border border-dashed border-white/[0.08] text-[10px] text-zinc-700">
+                  No screenshot is recorded for this page
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="grid gap-px border-t border-white/[0.06] bg-white/[0.06] sm:grid-cols-[minmax(240px,1.4fr)_repeat(4,minmax(92px,.65fr))]">
             <div className="min-w-0 bg-[#0f1014] px-3 py-2.5">

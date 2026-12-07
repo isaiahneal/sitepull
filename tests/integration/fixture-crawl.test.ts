@@ -1,12 +1,13 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, readFile, readdir, realpath, rename, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CAPTURE_STAGES } from '@sitepull/contracts';
+import { CaptureRegistry } from '../../apps/desktop/src/main/capture-registry.js';
+import { CAPTURE_STAGES, ScenarioStatesManifestSchema } from '@sitepull/contracts';
 import { exportCaptureArchive, runCapture } from '@sitepull/core';
 
 let fixture: ChildProcessWithoutNullStreams;
@@ -85,6 +86,44 @@ describe('deterministic fixture crawl', () => {
     expect(result.summary.sourceUrl).toBe(new URL(inferredHttpsUrl).href);
     expect(result.summary.normalizedUrl).toBe(new URL(fixtureUrl).href);
     expect(result.summary.counts.pages).toBe(1);
+  }, 30_000);
+
+  it('reopens base and interaction evidence from a relocated capture', async () => {
+    const root = path.join(await realpath(os.tmpdir()), `sitepull-inspect-${crypto.randomUUID()}`);
+    roots.push(root);
+    await mkdir(root);
+    const result = await runCapture(
+      {
+        url: fixtureUrl,
+        outputDirectory: root,
+        config: {
+          maxDepth: 0,
+          maxPages: 1,
+          viewports: [{ name: 'mobile', width: 390, height: 844 }],
+          scenario: [{ name: 'focus-link', action: 'focus', selector: 'a[href]' }],
+        },
+      },
+      { allowPrivateHosts: true },
+    );
+    const moved = path.join(root, 'imported');
+    await rename(result.outputDirectory, moved);
+    const registry = new CaptureRegistry();
+    const id = result.summary.captureId;
+    expect(await registry.registerExisting(id, moved)).toBe(true);
+    const manifest = await registry.readManifest(id);
+    expect(manifest.summary.outputDirectory).toBe(moved);
+    const indexPath = manifest.pages[0]?.files?.scenarioStates;
+    if (!indexPath) throw new Error('Missing state index');
+    const index = ScenarioStatesManifestSchema.parse(
+      JSON.parse(await readFile(await registry.resolveManifestFile(id, indexPath), 'utf8')),
+    );
+    expect(index.states.map((state) => state.stepName)).toEqual(['focus-link']);
+    for (const state of [...index.baseStates, ...index.states]) {
+      expect(await registry.resolveManifestFile(id, state.elementsPath)).toBe(
+        path.join(moved, state.elementsPath),
+      );
+      expect((await registry.resolvePreviewFile(id, state.screenshotPath)).kind).toBe('screenshot');
+    }
   }, 30_000);
 
   it('uses the configured User-Agent for browser and source-map requests and writes schema v2', async () => {
