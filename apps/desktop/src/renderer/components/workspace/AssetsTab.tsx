@@ -82,7 +82,7 @@ export function AssetsTab({ manifest }: { readonly manifest: CaptureManifest }) 
 
       {resources.length > 0 ? (
         <>
-          <div className="grid max-h-[calc(100vh-310px)] min-h-[420px] grid-cols-1 gap-px overflow-auto bg-white/[0.05] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid max-h-[calc(100vh-270px)] min-h-[420px] grid-cols-1 gap-px overflow-auto bg-white/[0.05] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {visibleResources.map((resource, index) => (
               <AssetCard
                 key={`${resource.originalUrl}-${resource.sha256 ?? index}`}
@@ -137,7 +137,7 @@ function AssetCard({ resource }: { readonly resource: ResourceManifestEntry }) {
             httpError
               ? 'border-red-400/15 bg-red-400/[0.08] text-red-300/75'
               : resource.captured
-                ? 'border-emerald-400/15 bg-emerald-400/[0.08] text-emerald-300/70'
+                ? 'border-white/[0.08] bg-black/45 text-zinc-400'
                 : 'border-amber-400/15 bg-amber-400/[0.08] text-amber-300/70',
           )}
         >
