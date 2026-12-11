@@ -2,6 +2,12 @@
 
 All notable Sitepull releases are documented here.
 
+## Unreleased
+
+- Fixed a blank desktop window in development: the renderer now loads React's refresh preamble as a module that the content security policy allows.
+- Rebuilt the results header as one toolbar with Export and More menus, and gave the renderer one legible type scale and stronger text contrast.
+- Aligned stat cards and evidence readouts, fitted workspace panes to the window, and showed route discovery and real progress while a capture runs.
+
 ## [0.6.1] - 2026-12-06
 
 - Updated Electron to 44.9.1 and Vite to 8.2.4 before publishing the 0.6 desktop installers.

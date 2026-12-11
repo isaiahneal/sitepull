@@ -11,7 +11,7 @@ The output combines rendered HTML, semantic DOM summaries, delivered resources, 
 
 > Sitepull captures and analyzes content delivered to a browser. It does not magically recover a website's private/original source repository.
 
-![Sitepull desktop interface](docs/sitepull-desktop.png)
+![Sitepull desktop app after capturing a public site: pages, assets, components, evidence health and the first screenshots](docs/sitepull-desktop.png)
 
 ## Quick install
 
