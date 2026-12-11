@@ -370,11 +370,9 @@ function CheckRow({
         <Check className="size-3" strokeWidth={3} />
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-[11px] font-medium leading-4 text-zinc-250">
-          {label}
-        </span>
+        <span className="block text-[12px] font-medium leading-4 text-zinc-250">{label}</span>
         {description ? (
-          <span className="block truncate text-[11px] leading-3.5 text-zinc-450">
+          <span className="mt-0.5 line-clamp-2 block text-[11px] leading-4 text-zinc-450">
             {description}
           </span>
         ) : null}

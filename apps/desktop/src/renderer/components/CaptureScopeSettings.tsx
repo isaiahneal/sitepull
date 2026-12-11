@@ -341,7 +341,7 @@ function LinesField({
   return (
     <label className="block">
       <span className="block text-[11px] text-zinc-450">{label}</span>
-      <span className="mt-0.5 block text-[11px] leading-3.5 text-zinc-450">{hint}</span>
+      <span className="mt-0.5 block text-[11px] leading-4 text-zinc-450">{hint}</span>
       <textarea
         value={draft ?? value}
         onChange={(event) => {
@@ -370,23 +370,27 @@ function Toggle({
   readonly onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex items-center justify-between gap-4 rounded-[8px] px-2 py-2 hover:bg-white/[0.025]">
-      <span>
-        <span className="block text-[11px] font-medium text-zinc-350">{label}</span>
-        <span className="mt-0.5 block text-[11px] text-zinc-450">{description}</span>
-      </span>
+    <label className="flex items-center gap-3 rounded-[8px] px-2 py-2 hover:bg-white/[0.025]">
       <input
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         className="peer sr-only"
       />
+      {/* Same switch as the Advanced settings toggles. */}
       <span
+        aria-hidden="true"
         className={cn(
-          'relative h-[20px] w-[34px] shrink-0 rounded-full border border-white/[0.1] bg-white/[0.06] transition-colors after:absolute after:left-[3px] after:top-[3px] after:size-3 after:rounded-full after:bg-zinc-450 after:transition-transform peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400/50',
-          checked && 'border-blue-400/25 bg-blue-500/20 after:translate-x-[14px] after:bg-blue-300',
+          'relative h-[18px] w-8 shrink-0 rounded-full border transition-colors after:absolute after:left-[2px] after:top-[2px] after:size-3 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400/50',
+          checked
+            ? 'border-white/[0.1] bg-accent after:translate-x-[14px]'
+            : 'border-white/[0.12] bg-white/[0.07]',
         )}
       />
+      <span className="min-w-0">
+        <span className="block text-[12px] font-medium text-zinc-300">{label}</span>
+        <span className="mt-0.5 block text-[11px] leading-4 text-zinc-450">{description}</span>
+      </span>
     </label>
   );
 }

@@ -59,16 +59,27 @@ export function CaptureView({ controller }: CaptureViewProps) {
     return () => window.clearInterval(interval);
   }, []);
 
-  const completedStages = useMemo(() => {
+  // Route discovery and page crawling run concurrently, so track every stage
+  // that has started and not yet completed rather than only the latest one.
+  const { completedStages, startedStages } = useMemo(() => {
     const completed = new Set<CaptureStage>();
+    const started = new Set<CaptureStage>();
     for (const event of session?.events ?? []) {
-      if (event.type === 'progress' && event.state === 'completed') completed.add(event.stage);
+      if (event.type !== 'progress') continue;
+      started.add(event.stage);
+      if (event.state === 'completed') completed.add(event.stage);
     }
-    return completed;
+    return { completedStages: completed, startedStages: started };
   }, [session?.events]);
 
   const elapsed = captureElapsedMs(session?.startedAt ?? null, progress?.elapsedMs ?? 0, now);
   const determinate = progress?.determinate;
+  const determinatePercent =
+    determinate && progress?.state !== 'completed'
+      ? Math.round((determinate.completed / determinate.total) * 100)
+      : null;
+  const activeStageLabel =
+    STAGES.find((item) => item.stage === progress?.stage)?.label ?? 'Preparing capture';
 
   const cancel = async () => {
     setCancelNotice(null);
@@ -83,7 +94,7 @@ export function CaptureView({ controller }: CaptureViewProps) {
   return (
     <div className="h-full overflow-y-auto bg-[radial-gradient(circle_at_50%_-15%,rgba(56,85,160,.09),transparent_42%)]">
       <div className="mx-auto flex min-h-full w-full max-w-[980px] flex-col px-6 py-[clamp(36px,6vh,66px)] sm:px-10">
-        <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-blue-300/80">
               <Activity className="size-3.5" />
@@ -118,13 +129,33 @@ export function CaptureView({ controller }: CaptureViewProps) {
           </div>
         </header>
 
-        <div
-          role="progressbar"
-          aria-label="Capture pipeline progress"
-          aria-valuetext={progress?.message ?? 'Starting the capture engine'}
-          className="mb-6 overflow-hidden rounded-[3px] bg-white/[0.065]"
-        >
-          <div className="progress-indeterminate h-1 w-1/3 rounded-full bg-gradient-to-r from-blue-600 to-blue-400" />
+        <div className="mb-6">
+          <div
+            role="progressbar"
+            aria-label="Capture pipeline progress"
+            aria-valuetext={progress?.message ?? 'Starting the capture engine'}
+            {...(determinatePercent === null
+              ? {}
+              : { 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': determinatePercent })}
+            className="h-1 overflow-hidden rounded-full bg-white/[0.065]"
+          >
+            {determinatePercent === null ? (
+              <div className="progress-indeterminate h-full w-1/3 rounded-full bg-blue-400/80" />
+            ) : (
+              <div
+                className="h-full rounded-full bg-blue-400/80 transition-[width] duration-500 ease-out"
+                style={{ width: `${Math.max(2, determinatePercent)}%` }}
+              />
+            )}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-450">
+            <span>{activeStageLabel}</span>
+            {determinate ? (
+              <span className="tabular-nums">
+                {formatCount(determinate.completed)} of {formatCount(determinate.total)}
+              </span>
+            ) : null}
+          </div>
         </div>
 
         <section
@@ -147,15 +178,6 @@ export function CaptureView({ controller }: CaptureViewProps) {
           />
         </section>
 
-        {determinate ? (
-          <div className="mt-3 flex items-center justify-between px-1 text-[11px] text-zinc-500">
-            <span>{progress?.message}</span>
-            <span className="tabular-nums">
-              {determinate.completed} of {determinate.total}
-            </span>
-          </div>
-        ) : null}
-
         <div className="mt-8 grid min-h-0 flex-1 gap-6 md:grid-cols-[minmax(240px,0.75fr)_minmax(380px,1.25fr)]">
           <section aria-labelledby="stages-heading">
             <h2
@@ -167,13 +189,16 @@ export function CaptureView({ controller }: CaptureViewProps) {
             <ol className="overflow-hidden rounded-[11px] border border-white/[0.07] bg-white/[0.018]">
               {STAGES.map((item) => {
                 const completed = completedStages.has(item.stage);
-                const active = progress?.stage === item.stage && progress.state !== 'completed';
+                const active =
+                  !completed &&
+                  (startedStages.has(item.stage) ||
+                    (progress?.stage === item.stage && progress.state !== 'completed'));
                 const pending = !completed && !active;
                 return (
                   <li
                     key={item.stage}
                     className={cn(
-                      'flex h-10 items-center gap-2.5 border-b border-white/[0.05] px-3 text-[12px] last:border-b-0',
+                      'flex h-9 items-center gap-2.5 border-b border-white/[0.05] px-3 text-[12px] last:border-b-0',
                       active && 'bg-blue-400/[0.055] text-zinc-200',
                       completed && 'text-zinc-450',
                       pending && 'text-zinc-500',
@@ -220,11 +245,11 @@ function Metric({
   readonly className?: string;
 }) {
   return (
-    <div className={cn('bg-[#101115] px-3 py-3.5', className)}>
+    <div className={cn('bg-[#101115] px-4 py-3.5', className)}>
       <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
-        <Icon className="size-3" /> {label}
+        <Icon className="size-3.5" /> {label}
       </div>
-      <div className="mt-1.5 text-[15px] font-medium tracking-[-0.025em] text-zinc-200 tabular-nums">
+      <div className="mt-2 text-[20px] font-semibold leading-6 tracking-[-0.03em] text-zinc-100 tabular-nums">
         {value}
       </div>
     </div>
