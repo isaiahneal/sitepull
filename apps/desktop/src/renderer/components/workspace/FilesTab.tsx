@@ -118,7 +118,7 @@ export function FilesTab({ manifest, readCaptureFile }: FilesTabProps) {
   }
 
   return (
-    <div className="flex min-h-[570px] overflow-hidden rounded-[11px] border border-white/[0.07] bg-[#0b0c0f] max-md:flex-col">
+    <div className="flex h-[calc(100vh-214px)] min-h-[520px] overflow-hidden rounded-[11px] border border-white/[0.07] bg-[#0b0c0f] max-md:h-auto max-md:flex-col">
       <aside className="flex w-[250px] shrink-0 flex-col border-r border-white/[0.065] bg-[#0d0e12] max-md:h-[210px] max-md:w-full max-md:border-b max-md:border-r-0">
         <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-3">
           <Folder className="size-3.5 text-zinc-500" />
@@ -128,7 +128,7 @@ export function FilesTab({ manifest, readCaptureFile }: FilesTabProps) {
           <span className="ml-auto text-[11px] text-zinc-500">{files.length}</span>
         </div>
         {omittedResourceFiles > 0 ? (
-          <div className="border-b border-amber-400/10 bg-amber-400/[0.045] px-3 py-2 text-[11px] leading-3 text-amber-300/65">
+          <div className="border-b border-amber-400/10 bg-amber-400/[0.045] px-3 py-2 text-[11px] leading-4 text-amber-300/75">
             {formatCount(omittedResourceFiles)} additional resource files remain available in the
             capture folder.
           </div>

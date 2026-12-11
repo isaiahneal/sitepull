@@ -1,5 +1,6 @@
 import type { CaptureManifest, PageManifest } from '@sitepull/contracts';
 import { Check, Clipboard, ExternalLink, FileCode2, Globe2, Search } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { useMemo, useState } from 'react';
 
 import { captureFileUrl, cn, copyText, formatCount, formatDuration } from '../../lib/utils.js';
@@ -173,7 +174,8 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
               screenshot={selectedScreenshot}
             />
           ) : (
-            <div className="relative flex min-h-[420px] flex-1 items-start justify-center overflow-auto bg-[linear-gradient(45deg,rgba(255,255,255,.012)_25%,transparent_25%,transparent_75%,rgba(255,255,255,.012)_75%),linear-gradient(45deg,rgba(255,255,255,.012)_25%,transparent_25%,transparent_75%,rgba(255,255,255,.012)_75%)] bg-[length:18px_18px] bg-[position:0_0,9px_9px] p-5">
+            // Sized so the whole Pages workspace fits a 1280x820 window.
+            <div className="relative flex min-h-[420px] flex-1 items-start justify-center overflow-auto [--preview-height:clamp(320px,calc(100vh-364px),720px)] bg-[linear-gradient(45deg,rgba(255,255,255,.012)_25%,transparent_25%,transparent_75%,rgba(255,255,255,.012)_75%),linear-gradient(45deg,rgba(255,255,255,.012)_25%,transparent_25%,transparent_75%,rgba(255,255,255,.012)_75%)] bg-[length:18px_18px] bg-[position:0_0,9px_9px] p-5">
               {selectedScreenshot ? (
                 <ArtifactImage
                   src={captureFileUrl(
@@ -185,12 +187,26 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
                   alt={`${selectedScreenshot.viewport.name} ${imageMode === 'full' ? 'full-page' : 'viewport'} screenshot for ${selectedPage.route}`}
                   scrollable={imageMode === 'full'}
                   frameClassName={cn(
-                    'shrink-0 rounded-[8px] border border-white/[0.1] bg-white shadow-[0_18px_60px_rgba(0,0,0,.4)]',
-                    selectedScreenshot.viewport.name === 'mobile'
-                      ? 'h-[min(68vh,720px)] w-[min(390px,92%)]'
-                      : 'h-[min(68vh,720px)] w-full max-w-[980px]',
+                    'shrink-0 rounded-[8px] border border-white/[0.1] shadow-[0_18px_60px_rgba(0,0,0,.4)]',
+                    imageMode === 'full' &&
+                      (selectedScreenshot.viewport.name === 'mobile'
+                        ? 'h-[var(--preview-height)] w-[min(390px,92%)]'
+                        : 'h-[var(--preview-height)] w-full max-w-[980px]'),
                   )}
-                  className={cn('object-top', imageMode === 'full' && 'h-auto object-contain')}
+                  // A viewport capture is exactly one viewport, so size the frame
+                  // to that aspect ratio rather than letterboxing it.
+                  frameStyle={
+                    imageMode === 'viewport'
+                      ? viewportFrameStyle(
+                          selectedScreenshot.viewport.width,
+                          selectedScreenshot.viewport.height,
+                        )
+                      : undefined
+                  }
+                  className={cn(
+                    'object-top',
+                    imageMode === 'full' ? 'h-auto object-contain' : 'object-cover',
+                  )}
                 />
               ) : (
                 <div className="grid min-h-[360px] w-full max-w-[800px] place-items-center rounded-lg border border-dashed border-white/[0.08] text-[11px] text-zinc-500">
@@ -253,11 +269,19 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
   );
 }
 
+function viewportFrameStyle(width: number, height: number): CSSProperties {
+  const ratio = width / height;
+  return {
+    aspectRatio: `${width} / ${height}`,
+    width: `min(980px, 100%, calc(var(--preview-height) * ${ratio.toFixed(4)}))`,
+  };
+}
+
 function PageMetric({ label, value }: { readonly label: string; readonly value: string }) {
   return (
     <div className="bg-[#0f1014] px-3 py-2.5">
       <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{label}</p>
-      <p className="mt-1 truncate text-[11px] tabular-nums text-zinc-400">{value}</p>
+      <p className="mt-1 truncate text-[12px] tabular-nums text-zinc-300">{value}</p>
     </div>
   );
 }

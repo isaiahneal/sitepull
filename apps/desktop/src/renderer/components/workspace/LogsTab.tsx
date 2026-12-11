@@ -146,7 +146,7 @@ export function LogsTab({ liveLogs, readCaptureFile }: LogsTabProps) {
           </div>
         </div>
       ) : filtered.length > 0 ? (
-        <div className="max-h-[calc(100vh-260px)] min-h-[420px] overflow-auto font-mono">
+        <div className="max-h-[calc(100vh-270px)] min-h-[420px] overflow-auto font-mono">
           {filtered.map((log) => (
             <LogRow key={log.id} log={log} />
           ))}
@@ -169,7 +169,7 @@ export function LogsTab({ liveLogs, readCaptureFile }: LogsTabProps) {
 function LogRow({ log }: { readonly log: StructuredLog }) {
   const hasContext = log.context && Object.keys(log.context).length > 0;
   const content = (
-    <div className="grid min-h-9 grid-cols-[66px_42px_120px_minmax(0,1fr)] items-start gap-2 px-3 py-2 text-[11px] max-md:grid-cols-[60px_40px_minmax(0,1fr)]">
+    <div className="grid min-h-9 grid-cols-[66px_44px_150px_minmax(0,1fr)] items-start gap-2 px-3 py-2 text-[11px] max-md:grid-cols-[60px_40px_minmax(0,1fr)]">
       <span className="tabular-nums text-zinc-500">
         {new Date(log.timestamp).toLocaleTimeString([], {
           hour12: false,
