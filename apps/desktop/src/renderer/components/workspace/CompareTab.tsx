@@ -261,7 +261,7 @@ function ComparisonResults({
       </div>
 
       {changeTotal === 0 ? (
-        <div className="flex items-start gap-3 rounded-[10px] border border-emerald-300/15 bg-emerald-300/[0.045] px-4 py-3">
+        <div className="flex items-start gap-3 rounded-[11px] border border-emerald-300/15 bg-emerald-300/[0.045] px-4 py-3">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300/70" />
           <div>
             <p className="text-[12px] font-medium text-emerald-100/80">No proven capture changes</p>

@@ -178,7 +178,7 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
                 <h1 className="truncate text-[20px] font-semibold leading-7 tracking-[-0.03em] text-zinc-100">
                   {manifest.source.hostname}
                 </h1>
-                <span className="shrink-0 rounded-[5px] border border-emerald-400/20 bg-emerald-400/[0.07] px-1.5 py-px text-[10px] font-semibold uppercase leading-4 tracking-[0.08em] text-emerald-300/85">
+                <span className="shrink-0 rounded border border-emerald-400/20 bg-emerald-400/[0.07] px-1.5 py-px text-[10px] font-semibold uppercase leading-4 tracking-[0.08em] text-emerald-300/85">
                   Captured
                 </span>
               </div>

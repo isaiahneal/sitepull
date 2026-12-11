@@ -532,7 +532,7 @@ export function EmptyState({ controller }: EmptyStateProps) {
               </div>
             ) : (
               <div className="flex min-h-[112px] items-center gap-4 px-5 sm:px-6">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.03]">
+                <span className="grid size-10 shrink-0 place-items-center rounded-[10px] border border-white/10 bg-white/[0.03]">
                   <History className="size-5 text-zinc-450" />
                 </span>
                 <div>
