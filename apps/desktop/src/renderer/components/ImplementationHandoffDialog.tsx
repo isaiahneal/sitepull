@@ -118,7 +118,7 @@ export function ImplementationHandoffDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="dialog-backdrop fixed inset-0 z-[90] bg-black/70 backdrop-blur-[3px]" />
         <Dialog.Viewport className="fixed inset-0 z-[91] grid place-items-center overflow-y-auto p-4 sm:p-6">
-          <Dialog.Popup className="dialog-popup flex max-h-[min(900px,calc(100vh-32px))] w-full max-w-[980px] flex-col overflow-hidden rounded-[15px] border border-white/[0.1] bg-[#14151a] shadow-[0_32px_100px_rgba(0,0,0,.65)] outline-none">
+          <Dialog.Popup className="dialog-popup flex max-h-[min(900px,calc(100vh-32px))] w-full max-w-[980px] flex-col overflow-hidden rounded-[14px] border border-white/[0.1] bg-[#14151a] shadow-[0_32px_100px_rgba(0,0,0,.65)] outline-none">
             <div className="flex items-start justify-between border-b border-white/[0.075] px-5 py-4">
               <div>
                 <Dialog.Title className="text-[16px] font-semibold tracking-[-0.02em] text-zinc-100">

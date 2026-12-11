@@ -53,7 +53,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
   return (
     <div className="grid h-full place-items-center overflow-y-auto bg-[radial-gradient(circle_at_50%_28%,rgba(160,60,70,.08),transparent_38%)] px-6 py-12">
       <section className="w-full max-w-[540px] text-center" aria-labelledby="error-heading">
-        <div className="mx-auto mb-5 grid size-11 place-items-center rounded-[12px] border border-red-400/15 bg-red-400/[0.07] shadow-[0_12px_40px_rgba(0,0,0,.25)]">
+        <div className="mx-auto mb-5 grid size-11 place-items-center rounded-[10px] border border-red-400/15 bg-red-400/[0.07] shadow-[0_12px_40px_rgba(0,0,0,.25)]">
           <CircleAlert className="size-5 text-red-400" strokeWidth={1.7} />
         </div>
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-red-400/70">
