@@ -55,6 +55,10 @@ function estimatedSize(pack: { readonly estimatedBytes: number } | null): string
   return pack === null ? undefined : `~${formatBytes(pack.estimatedBytes)}`;
 }
 
+function sentenceCase(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
 function countLabel(count: number, noun: string): string {
   return `${formatCount(count)} ${count === 1 ? noun : `${noun}s`}`;
 }
@@ -76,7 +80,7 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
   const captureFacts: ReadonlyArray<{ label: string; title?: string }> = [
     manifest.completedAt
       ? {
-          label: relativeTime(manifest.completedAt),
+          label: sentenceCase(relativeTime(manifest.completedAt)),
           title: `Captured ${new Date(manifest.completedAt).toLocaleString()}`,
         }
       : { label: 'Capture complete' },
