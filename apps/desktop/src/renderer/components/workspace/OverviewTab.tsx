@@ -391,7 +391,7 @@ function ScreenshotPreview({
 }) {
   return (
     <div className="relative flex min-h-[360px] flex-col bg-[#0c0d10] p-3">
-      <div className="absolute left-5 top-5 z-10 rounded-md border border-black/30 bg-black/70 px-2 py-1 text-[11px] font-medium text-zinc-300 backdrop-blur-md">
+      <div className="absolute bottom-5 left-5 z-10 rounded-md border border-white/[0.08] bg-black/75 px-2 py-1 text-[11px] font-medium text-zinc-300 backdrop-blur-md">
         {label}
       </div>
       {screenshot ? (
