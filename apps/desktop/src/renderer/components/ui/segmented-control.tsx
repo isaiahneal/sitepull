@@ -36,10 +36,10 @@ export function SegmentedControl<T extends string>({
           aria-pressed={segment.value === value}
           onClick={() => onChange(segment.value)}
           className={cn(
-            'rounded-[6px] px-2.5 py-1 text-[11px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
+            'rounded-[6px] px-2.5 py-1 text-[12px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
             segment.value === value
               ? 'bg-white/[0.1] text-zinc-100 shadow-sm'
-              : 'text-zinc-500 hover:text-zinc-300',
+              : 'text-zinc-450 hover:text-zinc-300',
           )}
         >
           {segment.label}

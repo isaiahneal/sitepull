@@ -51,12 +51,12 @@ export function CaptureScopeSettings({ config, onChange }: CaptureScopeSettingsP
       <section className="rounded-[11px] border border-white/[0.075] bg-black/15 p-3.5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="text-[11px] font-medium text-zinc-250">Crawl scope and readiness</h3>
-            <p className="mt-0.5 text-[10px] leading-4 text-zinc-400">
+            <h3 className="text-[12px] font-medium text-zinc-250">Crawl scope and readiness</h3>
+            <p className="mt-0.5 text-[11px] leading-4 text-zinc-400">
               Choose which pages to visit and when to take each screenshot.
             </p>
           </div>
-          <span className="rounded border border-white/[0.08] bg-white/[0.035] px-2 py-1 text-[9px] tabular-nums text-zinc-450">
+          <span className="rounded border border-white/[0.08] bg-white/[0.035] px-2 py-1 text-[11px] tabular-nums text-zinc-450">
             Up to {config.maxPages} pages · {config.seedUrls.length + 1} seed
             {config.seedUrls.length === 0 ? '' : 's'}
           </span>
@@ -93,13 +93,13 @@ export function CaptureScopeSettings({ config, onChange }: CaptureScopeSettingsP
               onChange={(value) => set('requestDelayMs', value)}
             />
             <label className="block">
-              <span className="mb-1.5 block text-[10px] text-zinc-450">Readiness event</span>
+              <span className="mb-1.5 block text-[11px] text-zinc-450">Readiness event</span>
               <select
                 value={config.readiness}
                 onChange={(event) =>
                   set('readiness', event.target.value as CrawlConfig['readiness'])
                 }
-                className="h-9 w-full appearance-none rounded-[8px] border border-white/[0.09] bg-[#101116] px-2.5 text-[10px] text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                className="h-9 w-full appearance-none rounded-[8px] border border-white/[0.09] bg-[#101116] px-2.5 text-[11px] text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
               >
                 <option value="domcontentloaded">DOM content loaded</option>
                 <option value="load">Window load</option>
@@ -107,7 +107,7 @@ export function CaptureScopeSettings({ config, onChange }: CaptureScopeSettingsP
               </select>
             </label>
             <label className="block sm:col-span-2">
-              <span className="mb-1.5 block text-[10px] text-zinc-450">
+              <span className="mb-1.5 block text-[11px] text-zinc-450">
                 Wait for selector <span className="text-zinc-450">· optional</span>
               </span>
               <input
@@ -120,7 +120,7 @@ export function CaptureScopeSettings({ config, onChange }: CaptureScopeSettingsP
                 }
                 placeholder="main[data-ready='true']"
                 maxLength={2_048}
-                className="h-9 w-full rounded-[8px] border border-white/[0.09] bg-[#101116] px-2.5 font-mono text-[10px] text-zinc-250 outline-none placeholder:text-zinc-450 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                className="h-9 w-full rounded-[8px] border border-white/[0.09] bg-[#101116] px-2.5 font-mono text-[11px] text-zinc-250 outline-none placeholder:text-zinc-450 focus-visible:ring-2 focus-visible:ring-blue-400/50"
               />
             </label>
           </div>
@@ -145,8 +145,8 @@ export function CaptureScopeSettings({ config, onChange }: CaptureScopeSettingsP
       <section className="rounded-[11px] border border-white/[0.075] bg-black/15 p-3.5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-[11px] font-medium text-zinc-250">Interaction recipe</h3>
-            <p className="mt-0.5 text-[10px] leading-4 text-zinc-400">
+            <h3 className="text-[12px] font-medium text-zinc-250">Interaction recipe</h3>
+            <p className="mt-0.5 text-[11px] leading-4 text-zinc-400">
               Repeat these steps at each viewport. Each step saves a screenshot and element details.
             </p>
           </div>
@@ -167,7 +167,7 @@ export function CaptureScopeSettings({ config, onChange }: CaptureScopeSettingsP
         </div>
 
         {config.scenario.length === 0 ? (
-          <div className="mt-3 rounded-[8px] border border-dashed border-white/[0.08] px-3 py-5 text-center text-[10px] text-zinc-450">
+          <div className="mt-3 rounded-[8px] border border-dashed border-white/[0.08] px-3 py-5 text-center text-[11px] text-zinc-450">
             Add a step to capture a menu, dialog, or other interaction.
           </div>
         ) : (
@@ -206,26 +206,26 @@ function ScenarioRow({
 }) {
   return (
     <li className="grid gap-2 rounded-[9px] border border-white/[0.07] bg-black/15 p-2.5 sm:grid-cols-[28px_130px_120px_minmax(0,1fr)_32px] sm:items-end">
-      <span className="grid size-7 place-items-center rounded-[7px] bg-white/[0.04] text-[9px] tabular-nums text-zinc-500">
+      <span className="grid size-7 place-items-center rounded-[7px] bg-white/[0.04] text-[11px] tabular-nums text-zinc-450">
         {index + 1}
       </span>
       <label>
-        <span className="mb-1 block text-[9px] text-zinc-400">Name</span>
+        <span className="mb-1 block text-[11px] text-zinc-400">Name</span>
         <input
           value={step.name}
           onChange={(event) => onChange({ ...step, name: event.target.value })}
           maxLength={64}
-          className="h-8 w-full rounded-[7px] border border-white/[0.08] bg-[#101116] px-2 font-mono text-[9px] text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+          className="h-8 w-full rounded-[7px] border border-white/[0.08] bg-[#101116] px-2 font-mono text-[11px] text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
         />
       </label>
       <label>
-        <span className="mb-1 block text-[9px] text-zinc-400">Action</span>
+        <span className="mb-1 block text-[11px] text-zinc-400">Action</span>
         <select
           value={step.action}
           onChange={(event) =>
             onChange(actionStep(step.name, event.target.value as ScenarioAction))
           }
-          className="h-8 w-full appearance-none rounded-[7px] border border-white/[0.08] bg-[#101116] px-2 text-[9px] capitalize text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+          className="h-8 w-full appearance-none rounded-[7px] border border-white/[0.08] bg-[#101116] px-2 text-[11px] capitalize text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
         >
           {ACTIONS.map((action) => (
             <option key={action}>{action}</option>
@@ -263,12 +263,12 @@ function ScenarioValue({
     return (
       <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-2">
         <label>
-          <span className="mb-1 block text-[9px] text-zinc-400">Key</span>
+          <span className="mb-1 block text-[11px] text-zinc-400">Key</span>
           <input
             value={step.key}
             onChange={(event) => onChange({ ...step, key: event.target.value })}
             maxLength={64}
-            className="h-8 w-full rounded-[7px] border border-white/[0.08] bg-[#101116] px-2 font-mono text-[9px] text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+            className="h-8 w-full rounded-[7px] border border-white/[0.08] bg-[#101116] px-2 font-mono text-[11px] text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
           />
         </label>
         <SelectorField
@@ -310,15 +310,15 @@ function SelectorField({
 }) {
   return (
     <label>
-      <span className="mb-1 block text-[9px] text-zinc-400">
-        Selector {optional ? <span className="text-zinc-700">· optional</span> : null}
+      <span className="mb-1 block text-[11px] text-zinc-400">
+        Selector {optional ? <span className="text-zinc-500">· optional</span> : null}
       </span>
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={optional ? 'body or selector' : '[data-sitepull="target"]'}
         maxLength={2_048}
-        className="h-8 w-full rounded-[7px] border border-white/[0.08] bg-[#101116] px-2 font-mono text-[9px] text-zinc-250 outline-none placeholder:text-zinc-700 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+        className="h-8 w-full rounded-[7px] border border-white/[0.08] bg-[#101116] px-2 font-mono text-[11px] text-zinc-250 outline-none placeholder:text-zinc-500 focus-visible:ring-2 focus-visible:ring-blue-400/50"
       />
     </label>
   );
@@ -340,8 +340,8 @@ function LinesField({
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <label className="block">
-      <span className="block text-[10px] text-zinc-450">{label}</span>
-      <span className="mt-0.5 block text-[9px] leading-3.5 text-zinc-450">{hint}</span>
+      <span className="block text-[11px] text-zinc-450">{label}</span>
+      <span className="mt-0.5 block text-[11px] leading-3.5 text-zinc-450">{hint}</span>
       <textarea
         value={draft ?? value}
         onChange={(event) => {
@@ -352,7 +352,7 @@ function LinesField({
         placeholder={placeholder}
         rows={3}
         spellCheck={false}
-        className="mt-1.5 w-full resize-y rounded-[8px] border border-white/[0.09] bg-[#101116] px-2.5 py-2 font-mono text-[9px] leading-4 text-zinc-250 outline-none placeholder:text-zinc-700 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+        className="mt-1.5 w-full resize-y rounded-[8px] border border-white/[0.09] bg-[#101116] px-2.5 py-2 font-mono text-[11px] leading-4 text-zinc-250 outline-none placeholder:text-zinc-500 focus-visible:ring-2 focus-visible:ring-blue-400/50"
       />
     </label>
   );
@@ -372,8 +372,8 @@ function Toggle({
   return (
     <label className="flex items-center justify-between gap-4 rounded-[8px] px-2 py-2 hover:bg-white/[0.025]">
       <span>
-        <span className="block text-[10px] font-medium text-zinc-350">{label}</span>
-        <span className="mt-0.5 block text-[9px] text-zinc-450">{description}</span>
+        <span className="block text-[11px] font-medium text-zinc-350">{label}</span>
+        <span className="mt-0.5 block text-[11px] text-zinc-450">{description}</span>
       </span>
       <input
         type="checkbox"
@@ -408,7 +408,7 @@ function NumberField({
 }) {
   return (
     <label>
-      <span className={cn('mb-1 block text-zinc-400', compact ? 'text-[9px]' : 'text-[10px]')}>
+      <span className={cn('mb-1 block text-zinc-400', compact ? 'text-[11px]' : 'text-[11px]')}>
         {label}
       </span>
       <input
@@ -421,7 +421,7 @@ function NumberField({
           if (Number.isFinite(next)) onChange(next);
         }}
         className={cn(
-          'w-full rounded-[8px] border border-white/[0.09] bg-[#101116] px-2.5 text-[10px] tabular-nums text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50',
+          'w-full rounded-[8px] border border-white/[0.09] bg-[#101116] px-2.5 text-[11px] tabular-nums text-zinc-250 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50',
           compact ? 'h-8' : 'h-9',
         )}
       />

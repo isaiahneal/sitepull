@@ -6,81 +6,76 @@
   --color-zinc-250: #dedee2;
   --color-zinc-350: #b8b8c0;
   --color-zinc-450: #94949e;
-  --color-zinc-550: #71717c;
-  --color-zinc-650: #54545e;
-  --color-zinc-750: #37373f;
 }
 
-:root {
-  color-scheme: dark;
-  font-family: var(--font-sans);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  --app-bg: #090a0d;
-}
+/*
+ * Element defaults live in the base layer so Tailwind utilities can override
+ * them. Unlayered element rules outrank every layered utility, which is how a
+ * plain `button, input, select { font: inherit }` here used to force every
+ * control to the inherited 16px regardless of its text-[…] class.
+ */
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    --app-bg: #090a0d;
+  }
 
-* {
-  box-sizing: border-box;
-}
+  html,
+  body,
+  #root {
+    height: 100%;
+    min-height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--app-bg);
+  }
 
-html,
-body,
-#root {
-  height: 100%;
-  min-height: 100%;
-  margin: 0;
-  overflow: hidden;
-  background: var(--app-bg);
-}
+  body {
+    user-select: none;
+  }
 
-body {
-  user-select: none;
-}
+  input,
+  textarea,
+  pre,
+  code,
+  [data-selectable='true'] {
+    user-select: text;
+  }
 
-input,
-textarea,
-pre,
-code,
-[data-selectable='true'] {
-  user-select: text;
-}
+  button {
+    cursor: default;
+  }
 
-button,
-input,
-select {
-  font: inherit;
-}
+  ::selection {
+    color: #f4f4f5;
+    background: rgb(59 130 246 / 35%);
+  }
 
-button {
-  cursor: default;
-}
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
 
-::selection {
-  color: #f4f4f5;
-  background: rgb(59 130 246 / 35%);
-}
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+  ::-webkit-scrollbar-thumb {
+    min-height: 34px;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 12%);
+    background-clip: content-box;
+  }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  min-height: 34px;
-  border: 3px solid transparent;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 12%);
-  background-clip: content-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgb(255 255 255 / 19%);
-  background-clip: content-box;
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(255 255 255 / 19%);
+    background-clip: content-box;
+  }
 }
 
 .app-drag-region {

@@ -36,7 +36,7 @@ export function ComponentsTab({ manifest }: { readonly manifest: CaptureManifest
             eyebrow="Deterministic inference"
             title={`${components.length} component candidates`}
             aside={
-              <span className="text-[10px] text-zinc-650">
+              <span className="text-[11px] text-zinc-500">
                 Names are suggested, not source component names
               </span>
             }
@@ -59,16 +59,16 @@ export function ComponentsTab({ manifest }: { readonly manifest: CaptureManifest
                     <h3 className="truncate text-[12px] font-medium text-zinc-250">
                       {component.suggestedName}
                     </h3>
-                    <span className="rounded border border-white/[0.07] px-1 py-0.5 text-[7px] font-semibold uppercase tracking-[0.08em] text-zinc-650">
+                    <span className="rounded border border-white/[0.07] px-1 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
                       Inferred
                     </span>
                   </div>
-                  <p className="mt-1 text-[9px] text-zinc-650">
+                  <p className="mt-1 text-[11px] text-zinc-500">
                     {formatCount(component.occurrences)} occurrences across{' '}
                     {component.routes.length} {component.routes.length === 1 ? 'route' : 'routes'}
                   </p>
                 </div>
-                <ChevronRight className="mt-1 size-3.5 text-zinc-700 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-400" />
+                <ChevronRight className="mt-1 size-3.5 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-400" />
               </div>
 
               <div className="mt-4">
@@ -78,18 +78,18 @@ export function ComponentsTab({ manifest }: { readonly manifest: CaptureManifest
                 {component.routes.slice(0, 4).map((route) => (
                   <span
                     key={route}
-                    className="max-w-[120px] truncate rounded bg-white/[0.035] px-1.5 py-1 font-mono text-[8px] text-zinc-600"
+                    className="max-w-[120px] truncate rounded bg-white/[0.035] px-1.5 py-1 font-mono text-[11px] text-zinc-500"
                   >
                     {route}
                   </span>
                 ))}
                 {component.routes.length > 4 ? (
-                  <span className="rounded bg-white/[0.025] px-1.5 py-1 text-[8px] text-zinc-700">
+                  <span className="rounded bg-white/[0.025] px-1.5 py-1 text-[11px] text-zinc-500">
                     +{component.routes.length - 4}
                   </span>
                 ) : null}
               </div>
-              <p className="mt-3 truncate font-mono text-[8px] text-zinc-750">
+              <p className="mt-3 truncate font-mono text-[11px] text-zinc-500">
                 {component.signature}
               </p>
             </button>
@@ -144,18 +144,18 @@ function ComponentDetail({
         <div className="min-w-0 flex-1">
           <Dialog.Title className="flex items-center gap-2 text-[15px] font-semibold text-zinc-100">
             {component.suggestedName}
-            <span className="rounded border border-white/[0.07] px-1.5 py-0.5 text-[7px] uppercase tracking-[0.1em] text-zinc-650">
+            <span className="rounded border border-white/[0.07] px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-zinc-500">
               Inferred name
             </span>
           </Dialog.Title>
-          <Dialog.Description className="mt-1 text-[10px] text-zinc-600">
+          <Dialog.Description className="mt-1 text-[11px] text-zinc-500">
             Repeated rendered structure identified from DOM hierarchy, classes, dimensions, and
             computed styles.
           </Dialog.Description>
         </div>
         <Dialog.Close
           onClick={onClose}
-          className="grid size-8 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/[0.06] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+          className="grid size-8 place-items-center rounded-md text-zinc-450 outline-none hover:bg-white/[0.06] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50"
           aria-label="Close component details"
         >
           <X className="size-4" />
@@ -182,14 +182,14 @@ function ComponentDetail({
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-zinc-650">
+            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
               <Route className="size-3.5" /> Observed routes
             </div>
             <div className="rounded-[9px] border border-white/[0.07] bg-black/15 p-2">
               {component.routes.map((route) => (
                 <div
                   key={route}
-                  className="border-b border-white/[0.045] px-2 py-1.5 font-mono text-[9px] text-zinc-450 last:border-0"
+                  className="border-b border-white/[0.045] px-2 py-1.5 font-mono text-[11px] text-zinc-450 last:border-0"
                 >
                   {route}
                 </div>
@@ -198,7 +198,7 @@ function ComponentDetail({
           </div>
 
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-zinc-650">
+            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
               <Layers3 className="size-3.5" /> Computed visual properties
             </div>
             <div className="max-h-[210px] overflow-auto rounded-[9px] border border-white/[0.07] bg-black/15 p-2">
@@ -206,16 +206,16 @@ function ComponentDetail({
                 styles.map(([property, value]) => (
                   <div
                     key={property}
-                    className="grid grid-cols-[105px_minmax(0,1fr)] gap-2 border-b border-white/[0.045] px-2 py-1.5 font-mono text-[8px] last:border-0"
+                    className="grid grid-cols-[105px_minmax(0,1fr)] gap-2 border-b border-white/[0.045] px-2 py-1.5 font-mono text-[11px] last:border-0"
                   >
                     <span className="truncate text-blue-300/65">{property}</span>
-                    <span className="truncate text-zinc-500" title={value}>
+                    <span className="truncate text-zinc-450" title={value}>
                       {value}
                     </span>
                   </div>
                 ))
               ) : (
-                <p className="p-2 text-[9px] text-zinc-700">
+                <p className="p-2 text-[11px] text-zinc-500">
                   No recurring computed properties were retained.
                 </p>
               )}
@@ -224,10 +224,10 @@ function ComponentDetail({
         </div>
 
         <div className="mt-5">
-          <div className="mb-2 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-zinc-650">
+          <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
             <Braces className="size-3.5" /> DOM signature
           </div>
-          <pre className="max-h-[180px] overflow-auto whitespace-pre-wrap break-all rounded-[9px] border border-white/[0.07] bg-[#090a0d] p-3 font-mono text-[9px] leading-4 text-zinc-500">
+          <pre className="max-h-[180px] overflow-auto whitespace-pre-wrap break-all rounded-[9px] border border-white/[0.07] bg-[#090a0d] p-3 font-mono text-[11px] leading-4 text-zinc-450">
             {component.signature}
           </pre>
         </div>
@@ -237,16 +237,16 @@ function ComponentDetail({
             <SectionHeading
               eyebrow="Evidence"
               title="Example DOM locations"
-              aside={<span className="text-[9px] text-zinc-700">{component.examples.length}</span>}
+              aside={<span className="text-[11px] text-zinc-500">{component.examples.length}</span>}
             />
             <div className="mt-2 max-h-[180px] overflow-auto rounded-[9px] border border-white/[0.07]">
               {component.examples.map((item, index) => (
                 <div
                   key={`${item.route}-${item.domPath}-${index}`}
-                  className="grid grid-cols-[90px_minmax(0,1fr)] gap-3 border-b border-white/[0.05] px-3 py-2 font-mono text-[8px] last:border-0"
+                  className="grid grid-cols-[90px_minmax(0,1fr)] gap-3 border-b border-white/[0.05] px-3 py-2 font-mono text-[11px] last:border-0"
                 >
-                  <span className="truncate text-zinc-500">{item.route}</span>
-                  <span className="truncate text-zinc-700" title={item.domPath}>
+                  <span className="truncate text-zinc-450">{item.route}</span>
+                  <span className="truncate text-zinc-500" title={item.domPath}>
                     {item.domPath}
                   </span>
                 </div>
@@ -262,7 +262,7 @@ function ComponentDetail({
 function DetailMetric({ label, value }: { readonly label: string; readonly value: string }) {
   return (
     <div className="rounded-[9px] border border-white/[0.07] bg-white/[0.02] px-3 py-3">
-      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-zinc-700">{label}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{label}</p>
       <p className="mt-1 text-[16px] font-medium tracking-[-0.03em] text-zinc-250 tabular-nums">
         {value}
       </p>

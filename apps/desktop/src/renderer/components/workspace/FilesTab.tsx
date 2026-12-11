@@ -121,14 +121,14 @@ export function FilesTab({ manifest, readCaptureFile }: FilesTabProps) {
     <div className="flex min-h-[570px] overflow-hidden rounded-[11px] border border-white/[0.07] bg-[#0b0c0f] max-md:flex-col">
       <aside className="flex w-[250px] shrink-0 flex-col border-r border-white/[0.065] bg-[#0d0e12] max-md:h-[210px] max-md:w-full max-md:border-b max-md:border-r-0">
         <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-3">
-          <Folder className="size-3.5 text-zinc-600" />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-zinc-550">
+          <Folder className="size-3.5 text-zinc-500" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-450">
             Capture project
           </span>
-          <span className="ml-auto text-[9px] text-zinc-700">{files.length}</span>
+          <span className="ml-auto text-[11px] text-zinc-500">{files.length}</span>
         </div>
         {omittedResourceFiles > 0 ? (
-          <div className="border-b border-amber-400/10 bg-amber-400/[0.045] px-3 py-2 text-[8px] leading-3 text-amber-300/65">
+          <div className="border-b border-amber-400/10 bg-amber-400/[0.045] px-3 py-2 text-[11px] leading-3 text-amber-300/65">
             {formatCount(omittedResourceFiles)} additional resource files remain available in the
             capture folder.
           </div>
@@ -149,20 +149,20 @@ export function FilesTab({ manifest, readCaptureFile }: FilesTabProps) {
       <section className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-[43px] shrink-0 items-center gap-2 border-b border-white/[0.06] bg-[#101115] px-3">
           {selected ? <FileIcon file={selected} /> : null}
-          <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-zinc-400">
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-zinc-400">
             {selected?.path}
           </span>
           {selected?.byteSize !== undefined ? (
-            <span className="text-[9px] text-zinc-700">{formatBytes(selected.byteSize)}</span>
+            <span className="text-[11px] text-zinc-500">{formatBytes(selected.byteSize)}</span>
           ) : null}
-          <span className="rounded border border-white/[0.06] px-1.5 py-0.5 text-[7px] uppercase tracking-[0.08em] text-zinc-700">
+          <span className="rounded border border-white/[0.06] px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-zinc-500">
             Read only
           </span>
         </div>
 
         <div className="min-h-0 flex-1 overflow-hidden bg-[#090a0c]">
           {loading ? (
-            <div className="grid h-full place-items-center text-[10px] text-zinc-650">
+            <div className="grid h-full place-items-center text-[11px] text-zinc-500">
               <div className="text-center">
                 <LoaderCircle className="mx-auto mb-2 size-4 animate-spin" />
                 Reading bounded preview
@@ -172,7 +172,7 @@ export function FilesTab({ manifest, readCaptureFile }: FilesTabProps) {
             <div className="grid h-full place-items-center p-6 text-center">
               <div>
                 <TriangleAlert className="mx-auto mb-2 size-4 text-amber-400/70" />
-                <p className="text-[11px] text-zinc-400">{error}</p>
+                <p className="text-[12px] text-zinc-400">{error}</p>
               </div>
             </div>
           ) : selected?.preview === 'image' ? (
@@ -213,7 +213,7 @@ function FileTreeNode({
     return (
       <Collapsible.Root defaultOpen={depth < 2}>
         <Collapsible.Trigger
-          className="file-tree-trigger flex h-7 w-full items-center gap-1 rounded-[5px] pr-2 text-[9px] text-zinc-500 outline-none hover:bg-white/[0.04] hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+          className="file-tree-trigger flex h-7 w-full items-center gap-1 rounded-[5px] pr-2 text-[11px] text-zinc-450 outline-none hover:bg-white/[0.04] hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
           style={{ paddingLeft: `${depth * 12 + 5}px` }}
         >
           <ChevronRight className="file-tree-chevron size-3 shrink-0 transition-transform" />
@@ -240,10 +240,10 @@ function FileTreeNode({
       type="button"
       onClick={() => onSelect(node.path)}
       className={cn(
-        'flex h-7 w-full items-center gap-1.5 rounded-[5px] pr-2 text-left text-[9px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
+        'flex h-7 w-full items-center gap-1.5 rounded-[5px] pr-2 text-left text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
         selectedPath === node.path
           ? 'bg-blue-400/[0.09] text-blue-200/80'
-          : 'text-zinc-550 hover:bg-white/[0.035] hover:text-zinc-300',
+          : 'text-zinc-450 hover:bg-white/[0.035] hover:text-zinc-300',
       )}
       style={{ paddingLeft: `${depth * 12 + 19}px` }}
     >
@@ -256,21 +256,21 @@ function FileTreeNode({
 function FileIcon({ file }: { readonly file: CaptureFileRecord }) {
   if (file.preview === 'image') return <FileImage className="size-3 shrink-0 text-violet-300/55" />;
   if (file.preview === 'text') return <FileCode2 className="size-3 shrink-0 text-blue-300/50" />;
-  return <File className="size-3 shrink-0 text-zinc-650" />;
+  return <File className="size-3 shrink-0 text-zinc-500" />;
 }
 
 function CodePreview({ preview }: { readonly preview: FilePreviewResult }) {
   const lines = preview.content.split('\n');
   const visibleLines = lines.slice(0, 5_000);
   return (
-    <div className="h-full overflow-auto font-mono text-[10px] leading-[19px]">
+    <div className="h-full overflow-auto font-mono text-[11px] leading-[19px]">
       <div className="min-w-max py-2">
         {visibleLines.map((line, index) => (
           <div
             key={index}
             className="grid grid-cols-[52px_minmax(0,1fr)] px-2 hover:bg-white/[0.018]"
           >
-            <span className="select-none border-r border-white/[0.045] pr-3 text-right tabular-nums text-zinc-750">
+            <span className="select-none border-r border-white/[0.045] pr-3 text-right tabular-nums text-zinc-500">
               {index + 1}
             </span>
             <code className="whitespace-pre px-4 text-zinc-400">
@@ -280,7 +280,7 @@ function CodePreview({ preview }: { readonly preview: FilePreviewResult }) {
         ))}
       </div>
       {preview.truncated || lines.length > visibleLines.length ? (
-        <div className="sticky bottom-0 border-t border-amber-400/10 bg-amber-400/[0.055] px-4 py-2 text-[9px] text-amber-300/70 backdrop-blur-md">
+        <div className="sticky bottom-0 border-t border-amber-400/10 bg-amber-400/[0.055] px-4 py-2 text-[11px] text-amber-300/70 backdrop-blur-md">
           Preview is truncated to protect renderer performance. The project file is unchanged.
         </div>
       ) : null}
@@ -295,7 +295,7 @@ function highlightLine(line: string, language: string): ReactNode {
     line.trimStart().startsWith('/*') ||
     line.trimStart().startsWith('*')
   ) {
-    return <span className="text-zinc-650 italic">{line}</span>;
+    return <span className="text-zinc-500 italic">{line}</span>;
   }
   if (['json', 'jsonc'].includes(normalized)) return highlightJson(line);
   if (['html', 'htm', 'xml', 'svg'].includes(normalized)) return highlightMarkup(line);
@@ -330,7 +330,7 @@ function highlightMarkup(line: string): ReactNode {
       key={index}
       className={
         part.startsWith('<!--')
-          ? 'text-zinc-650 italic'
+          ? 'text-zinc-500 italic'
           : part.startsWith('<')
             ? 'text-blue-300/75'
             : ''
@@ -348,7 +348,7 @@ function highlightCss(line: string): ReactNode {
     <>
       {match[1]}
       <span className="text-blue-300/75">{match[2]}</span>
-      <span className="text-zinc-600">{match[3]}</span>
+      <span className="text-zinc-500">{match[3]}</span>
       <span className="text-emerald-300/65">{match[4]}</span>
     </>
   );

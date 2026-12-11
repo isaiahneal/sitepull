@@ -14,7 +14,7 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
           <SectionHeading
             eyebrow="Color system"
             title="Observed palette"
-            aside={<span className="text-[10px] text-zinc-650">Ranked by frequency</span>}
+            aside={<span className="text-[11px] text-zinc-500">Ranked by frequency</span>}
           />
           {design.colors.length > 0 ? (
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -38,7 +38,7 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
           <SectionHeading
             eyebrow="Scale"
             title="Spacing rhythm"
-            aside={<Grid2X2 className="size-3.5 text-zinc-650" />}
+            aside={<Grid2X2 className="size-3.5 text-zinc-500" />}
           />
           <div className="mt-5 space-y-2.5">
             {design.spacing.slice(0, 16).map((token, index) => (
@@ -50,13 +50,13 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
             ))}
           </div>
           <div className="mt-6 border-t border-white/[0.06] pt-4">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-zinc-650">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
               Likely base increment
             </p>
             <p className="mt-2 text-[20px] font-semibold tracking-[-0.04em] text-zinc-200">
               {inferBaseIncrement(design.spacing)}
             </p>
-            <p className="mt-1 text-[10px] text-zinc-650">
+            <p className="mt-1 text-[11px] text-zinc-500">
               Derived from recurring pixel measurements
             </p>
           </div>
@@ -69,7 +69,7 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
             eyebrow="Typography"
             title="Type hierarchy"
             aside={
-              <span className="text-[10px] text-zinc-650">
+              <span className="text-[11px] text-zinc-500">
                 {design.typography.length} treatments
               </span>
             }
@@ -86,10 +86,10 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
                   className="grid gap-4 px-4 py-4 md:grid-cols-[112px_minmax(0,1fr)_220px] md:items-center"
                 >
                   <div>
-                    <span className="rounded border border-blue-400/15 bg-blue-400/[0.06] px-1.5 py-1 text-[9px] font-medium capitalize text-blue-300/80">
+                    <span className="rounded border border-blue-400/15 bg-blue-400/[0.06] px-1.5 py-1 text-[11px] font-medium capitalize text-blue-300/80">
                       {token.inferredRole ?? `Treatment ${index + 1}`}
                     </span>
-                    <p className="mt-2 text-[9px] text-zinc-700">
+                    <p className="mt-2 text-[11px] text-zinc-500">
                       {formatCount(token.occurrences)} uses
                     </p>
                   </div>
@@ -104,19 +104,19 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
                   >
                     The quick brown fox jumps over the lazy dog.
                   </p>
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[9px]">
-                    <dt className="text-zinc-700">Family</dt>
-                    <dd className="truncate text-zinc-500" title={token.fontFamily}>
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px]">
+                    <dt className="text-zinc-500">Family</dt>
+                    <dd className="truncate text-zinc-450" title={token.fontFamily}>
                       {token.fontFamily}
                     </dd>
-                    <dt className="text-zinc-700">Size / line</dt>
-                    <dd className="text-zinc-500">
+                    <dt className="text-zinc-500">Size / line</dt>
+                    <dd className="text-zinc-450">
                       {token.fontSize} / {token.lineHeight}
                     </dd>
-                    <dt className="text-zinc-700">Weight</dt>
-                    <dd className="text-zinc-500">{token.fontWeight}</dd>
-                    <dt className="text-zinc-700">Tracking</dt>
-                    <dd className="text-zinc-500">{token.letterSpacing}</dd>
+                    <dt className="text-zinc-500">Weight</dt>
+                    <dd className="text-zinc-450">{token.fontWeight}</dd>
+                    <dt className="text-zinc-500">Tracking</dt>
+                    <dd className="text-zinc-450">{token.letterSpacing}</dd>
                   </dl>
                 </div>
               );
@@ -136,7 +136,7 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
           <SectionHeading
             eyebrow="Surfaces"
             title="Border radii"
-            aside={<CircleDot className="size-3.5 text-zinc-650" />}
+            aside={<CircleDot className="size-3.5 text-zinc-500" />}
           />
           <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4">
             {design.radii.slice(0, 12).map((radius) => {
@@ -147,11 +147,13 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
                     className="mx-auto grid aspect-square w-full max-w-[86px] place-items-center border border-blue-300/20 bg-gradient-to-br from-blue-400/[0.1] to-violet-400/[0.03]"
                     style={{ borderRadius: value }}
                   >
-                    <span className="text-[9px] tabular-nums text-zinc-600">
+                    <span className="text-[11px] tabular-nums text-zinc-500">
                       {radius.occurrences}×
                     </span>
                   </div>
-                  <p className="mt-2 truncate font-mono text-[9px] text-zinc-550">{radius.value}</p>
+                  <p className="mt-2 truncate font-mono text-[11px] text-zinc-450">
+                    {radius.value}
+                  </p>
                 </div>
               );
             })}
@@ -162,7 +164,7 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
           <SectionHeading
             eyebrow="Elevation"
             title="Observed shadows"
-            aside={<Layers3 className="size-3.5 text-zinc-650" />}
+            aside={<Layers3 className="size-3.5 text-zinc-500" />}
           />
           <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
             {design.shadows.slice(0, 9).map((shadow, index) => (
@@ -171,10 +173,10 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
                   className="aspect-[1.45] rounded-[10px] border border-white/[0.07] bg-[#18191e]"
                   style={{ boxShadow: safeShadow(shadow.value) }}
                 />
-                <p className="mt-2 line-clamp-2 font-mono text-[8px] leading-3 text-zinc-650">
+                <p className="mt-2 line-clamp-2 font-mono text-[11px] leading-3 text-zinc-500">
                   {shadow.value}
                 </p>
-                <p className="mt-1 text-[8px] text-zinc-750">{shadow.occurrences} uses</p>
+                <p className="mt-1 text-[11px] text-zinc-500">{shadow.occurrences} uses</p>
               </div>
             ))}
           </div>
@@ -186,13 +188,13 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
           <SectionHeading
             eyebrow="Source tokens"
             title="CSS custom properties"
-            aside={<Braces className="size-3.5 text-zinc-650" />}
+            aside={<Braces className="size-3.5 text-zinc-500" />}
           />
         </div>
         {design.cssVariables.length > 0 ? (
           <div className="max-h-[420px] overflow-auto">
-            <table className="w-full table-fixed text-left text-[10px]">
-              <thead className="sticky top-0 bg-[#121318] text-[8px] font-semibold uppercase tracking-[0.1em] text-zinc-700">
+            <table className="w-full table-fixed text-left text-[11px]">
+              <thead className="sticky top-0 bg-[#121318] text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
                 <tr>
                   <th className="w-[34%] px-4 py-2.5">Variable</th>
                   <th className="px-4 py-2.5">Values</th>
@@ -206,12 +208,12 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
                       {variable.name}
                     </td>
                     <td
-                      className="truncate px-4 py-2.5 text-zinc-500"
+                      className="truncate px-4 py-2.5 text-zinc-450"
                       title={variable.values.join(', ')}
                     >
                       {variable.values.join(', ')}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700">
+                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-500">
                       {variable.occurrences}
                     </td>
                   </tr>
@@ -257,14 +259,14 @@ function ColorSwatch({ color }: { readonly color: ColorToken }) {
         </span>
       </div>
       <div className="p-2.5">
-        <p className="truncate font-mono text-[9px] text-zinc-300">
+        <p className="truncate font-mono text-[11px] text-zinc-300">
           {copied ? 'Copied' : color.normalizedValue}
         </p>
         <div className="mt-1.5 flex items-center justify-between gap-2">
-          <span className="truncate text-[8px] capitalize text-zinc-650">
+          <span className="truncate text-[11px] capitalize text-zinc-500">
             {color.inferredRole?.replaceAll('-', ' ') ?? 'Observed color'}
           </span>
-          <span className="shrink-0 text-[8px] tabular-nums text-zinc-750">
+          <span className="shrink-0 text-[11px] tabular-nums text-zinc-500">
             {color.occurrences}×
           </span>
         </div>
@@ -284,14 +286,16 @@ function SpacingRow({
   const width = maxPixels > 0 ? Math.max(4, (Math.min(pixels, maxPixels) / maxPixels) * 100) : 4;
   return (
     <div className="grid grid-cols-[48px_minmax(0,1fr)_36px] items-center gap-2">
-      <span className="truncate font-mono text-[9px] text-zinc-500">{token.value}</span>
+      <span className="truncate font-mono text-[11px] text-zinc-450">{token.value}</span>
       <div className="h-4 rounded-sm bg-white/[0.025] p-1">
         <div
           className="h-full rounded-[2px] bg-gradient-to-r from-blue-500/55 to-violet-400/45"
           style={{ width: `${width}%` }}
         />
       </div>
-      <span className="text-right text-[8px] tabular-nums text-zinc-700">{token.occurrences}×</span>
+      <span className="text-right text-[11px] tabular-nums text-zinc-500">
+        {token.occurrences}×
+      </span>
     </div>
   );
 }
