@@ -202,4 +202,48 @@ describe('ResultWorkspace repeat capture action', () => {
     expect(copyText.mock.calls[0]?.[0].text).toContain('### /');
     expect(copyText.mock.calls[0]?.[0].text).toContain('`pages/home/elements.json`');
   });
+
+  it('keeps both exports and the folder actions reachable from the header menus', async () => {
+    const captureManifest = manifest();
+    const exportCapture = vi.fn((_mode: 'ai-pack' | 'full-capture') => Promise.resolve(null));
+    const invokeSystemAction = vi.fn((_action: 'open' | 'reveal' | 'copy') =>
+      Promise.resolve(null),
+    );
+    const controller = {
+      model: {
+        screen: 'results',
+        recents: [],
+        recentsLoading: false,
+        recentsError: null,
+        lastUsedRecipe: null,
+        draftRecipe: null,
+        viewRecipe: null,
+        session: null,
+        manifest: captureManifest,
+        error: null,
+        lastRequest: null,
+      },
+      prepareCaptureAgain: vi.fn(),
+      exportCapture,
+      invokeSystemAction,
+      readCaptureFile: vi.fn(() => Promise.resolve(null)),
+    } as unknown as SitepullController;
+
+    render(<ResultWorkspace controller={controller} notify={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Export Full Capture/ }));
+    await waitFor(() => expect(exportCapture).toHaveBeenCalledWith('full-capture'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Export AI Pack/ }));
+    await waitFor(() => expect(exportCapture).toHaveBeenCalledWith('ai-pack'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'More capture actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy AI Context' }));
+    await waitFor(() => expect(invokeSystemAction).toHaveBeenCalledWith('copy'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Folder' }));
+    await waitFor(() => expect(invokeSystemAction).toHaveBeenCalledWith('open'));
+  });
 });

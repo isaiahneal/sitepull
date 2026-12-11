@@ -1,7 +1,10 @@
 import { Tabs } from '@base-ui/react/tabs';
 import {
   Archive,
+  ChevronDown,
   Clipboard,
+  Download,
+  Ellipsis,
   FolderOpen,
   Hammer,
   LoaderCircle,
@@ -15,10 +18,12 @@ import { useState } from 'react';
 
 import type { SitepullController } from '../hooks/use-sitepull.js';
 import type { ImplementationHandoffMode } from '../lib/implementation-handoff.js';
-import { formatBytes, relativeTime } from '../lib/utils.js';
+import { formatBytes, formatCount, relativeTime } from '../lib/utils.js';
 import { ImplementationHandoffDialog } from './ImplementationHandoffDialog.js';
 import type { ToastState } from './Toast.js';
 import { Button } from './ui/button.js';
+import { buttonVariants } from './ui/button-variants.js';
+import { Menu, MenuItem } from './ui/menu.js';
 import { AssetsTab } from './workspace/AssetsTab.js';
 import { CompareTab } from './workspace/CompareTab.js';
 import { ComponentsTab } from './workspace/ComponentsTab.js';
@@ -44,6 +49,16 @@ const WORKSPACE_TABS = [
   'Logs',
 ] as const;
 
+const isMacOs = navigator.userAgent.includes('Macintosh');
+
+function estimatedSize(pack: { readonly estimatedBytes: number } | null): string | undefined {
+  return pack === null ? undefined : `~${formatBytes(pack.estimatedBytes)}`;
+}
+
+function countLabel(count: number, noun: string): string {
+  return `${formatCount(count)} ${count === 1 ? noun : `${noun}s`}`;
+}
+
 export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
   const { model, exportCapture, invokeSystemAction, prepareCaptureAgain, readCaptureFile } =
     controller;
@@ -55,6 +70,21 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
     model.viewRecipe ??
     model.recents.find((recent) => recent.captureId === manifest.captureId)?.recipe ??
     null;
+  const hasCapturedPage = manifest.pages.some((page) => page.status === 'captured');
+  const exporting = workingAction === 'ai-pack' || workingAction === 'full-capture';
+  const { counts } = manifest.summary;
+  const captureFacts: ReadonlyArray<{ label: string; title?: string }> = [
+    manifest.completedAt
+      ? {
+          label: relativeTime(manifest.completedAt),
+          title: `Captured ${new Date(manifest.completedAt).toLocaleString()}`,
+        }
+      : { label: 'Capture complete' },
+    { label: countLabel(counts.pages, 'page') },
+    { label: countLabel(counts.assets, 'asset') },
+    { label: countLabel(counts.components, 'component') },
+    { label: formatBytes(counts.bytes) },
+  ];
 
   const exportProject = async (mode: 'ai-pack' | 'full-capture') => {
     setWorkingAction(mode);
@@ -140,146 +170,155 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
           onCopy={copyHandoff}
         />
       ) : null}
-      <div className="shrink-0 border-b border-white/[0.065] bg-[#0d0e12] px-4 pt-4 sm:px-6">
+      <div className="shrink-0 border-b border-white/[0.065] bg-[#0d0e12] px-6 pt-5">
         <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4">
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-8">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-[21px] font-semibold tracking-[-0.035em] text-zinc-100">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <h1 className="truncate text-[20px] font-semibold leading-7 tracking-[-0.03em] text-zinc-100">
                   {manifest.source.hostname}
                 </h1>
-                <span className="rounded border border-emerald-400/15 bg-emerald-400/[0.055] px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.08em] text-emerald-300/65">
+                <span className="shrink-0 rounded-[5px] border border-emerald-400/20 bg-emerald-400/[0.07] px-1.5 py-px text-[10px] font-semibold uppercase leading-4 tracking-[0.08em] text-emerald-300/85">
                   Captured
                 </span>
               </div>
-              <p className="mt-1 text-[10px] text-zinc-450">
-                {manifest.completedAt
-                  ? `Captured ${relativeTime(manifest.completedAt)}`
-                  : 'Capture complete'}
-                <span className="mx-1.5 text-zinc-750">·</span>
-                {manifest.summary.counts.pages} Pages
-                <span className="mx-1.5 text-zinc-750">·</span>
-                {manifest.summary.counts.assets} Assets
-                <span className="mx-1.5 text-zinc-750">·</span>
-                {manifest.summary.counts.components} Components
-                <span className="mx-1.5 text-zinc-750">·</span>
-                {formatBytes(manifest.summary.counts.bytes)}
+              {/* Each fact carries its own leading separator; the negative
+                  offset plus overflow-hidden clips the separator that would
+                  otherwise start a wrapped line. */}
+              <p className="mt-1 overflow-hidden text-[12px] leading-5 text-zinc-400">
+                <span className="-ml-4 flex flex-wrap">
+                  {captureFacts.map((fact) => (
+                    <span
+                      key={fact.label}
+                      title={fact.title}
+                      className="whitespace-nowrap before:inline-block before:w-4 before:text-center before:text-zinc-600 before:content-['·']"
+                    >
+                      {fact.label}
+                    </span>
+                  ))}
+                </span>
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={
-                  workingAction !== null ||
-                  manifest.pages.every((page) => page.status !== 'captured')
-                }
-                onClick={() => setHandoffMode('build')}
-              >
-                <Hammer className="size-3.5" />
-                Build from Capture
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={
-                  workingAction !== null ||
-                  manifest.pages.every((page) => page.status !== 'captured')
-                }
-                onClick={() => setHandoffMode('compare')}
-              >
-                <ScanSearch className="size-3.5" />
-                Compare with Implementation
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={workingAction !== null || captureRecipe === null}
-                onClick={() => {
-                  if (captureRecipe !== null) prepareCaptureAgain(captureRecipe);
-                }}
-                title={
-                  captureRecipe === null
-                    ? 'This older capture does not include a saved recipe.'
-                    : 'Preload this capture recipe and output folder'
-                }
-              >
-                <RotateCw className="size-3.5" />
-                Capture Again
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={workingAction !== null}
-                onClick={() => void exportProject('ai-pack')}
-              >
-                {workingAction === 'ai-pack' ? (
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                ) : (
-                  <Package className="size-3.5" />
-                )}
-                {workingAction === 'ai-pack' ? 'Exporting AI Pack…' : 'Export AI Pack'}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={workingAction !== null}
-                onClick={() => void exportProject('full-capture')}
-              >
-                {workingAction === 'full-capture' ? (
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                ) : (
-                  <Archive className="size-3.5" />
-                )}
-                {workingAction === 'full-capture' ? 'Exporting…' : 'Full Capture'}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={workingAction !== null}
-                onClick={() => void runAction('open')}
-              >
-                {workingAction === 'open' ? (
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                ) : (
-                  <FolderOpen className="size-3.5" />
-                )}
-                {workingAction === 'open' ? 'Opening…' : 'Open Folder'}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={workingAction !== null}
-                onClick={() => void runAction('reveal')}
-                title="Reveal capture in file browser"
-                aria-label="Reveal capture in file browser"
-              >
-                {workingAction === 'reveal' ? (
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                ) : (
-                  <PanelTopOpen className="size-3.5" />
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={workingAction !== null}
-                onClick={() => void runAction('copy')}
-                title="Copy AI context"
-                aria-label="Copy AI context"
-              >
-                {workingAction === 'copy' ? (
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                ) : (
-                  <Clipboard className="size-3.5" />
-                )}
-              </Button>
+            <div
+              role="group"
+              aria-label="Capture actions"
+              className="flex shrink-0 flex-wrap items-center justify-between gap-3 xl:justify-end"
+            >
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={workingAction !== null || captureRecipe === null}
+                  onClick={() => {
+                    if (captureRecipe !== null) prepareCaptureAgain(captureRecipe);
+                  }}
+                  title={
+                    captureRecipe === null
+                      ? 'This older capture does not include a saved recipe.'
+                      : 'Preload this capture recipe and output folder'
+                  }
+                >
+                  <RotateCw className="size-3.5" />
+                  Capture Again
+                </Button>
+                <Menu
+                  disabled={workingAction !== null}
+                  align="start"
+                  triggerClassName={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                  trigger={
+                    <>
+                      {exporting ? (
+                        <LoaderCircle className="size-3.5 animate-spin" />
+                      ) : (
+                        <Download className="size-3.5" />
+                      )}
+                      {exporting ? 'Exporting…' : 'Export'}
+                      <ChevronDown className="-mr-0.5 size-3.5 text-zinc-450" />
+                    </>
+                  }
+                >
+                  <MenuItem
+                    icon={<Package />}
+                    label="Export AI Pack"
+                    detail={estimatedSize(manifest.summary.aiPack)}
+                    onSelect={() => void exportProject('ai-pack')}
+                  />
+                  <MenuItem
+                    icon={<Archive />}
+                    label="Export Full Capture"
+                    detail={estimatedSize(manifest.summary.fullCapture)}
+                    onSelect={() => void exportProject('full-capture')}
+                  />
+                </Menu>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={workingAction !== null}
+                  onClick={() => void runAction('open')}
+                >
+                  {workingAction === 'open' ? (
+                    <LoaderCircle className="size-3.5 animate-spin" />
+                  ) : (
+                    <FolderOpen className="size-3.5" />
+                  )}
+                  {workingAction === 'open' ? 'Opening…' : 'Open Folder'}
+                </Button>
+                <Menu
+                  disabled={workingAction !== null}
+                  triggerLabel="More capture actions"
+                  triggerTitle="More capture actions"
+                  triggerClassName={buttonVariants({ variant: 'ghost', size: 'icon' })}
+                  trigger={
+                    workingAction === 'reveal' || workingAction === 'copy' ? (
+                      <LoaderCircle className="size-3.5 animate-spin" />
+                    ) : (
+                      <Ellipsis className="size-4" />
+                    )
+                  }
+                >
+                  <MenuItem
+                    icon={<PanelTopOpen />}
+                    label={isMacOs ? 'Reveal in Finder' : 'Show in File Browser'}
+                    onSelect={() => void runAction('reveal')}
+                  />
+                  <MenuItem
+                    icon={<Clipboard />}
+                    label="Copy AI Context"
+                    onSelect={() => void runAction('copy')}
+                  />
+                </Menu>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="mx-1.5 hidden h-5 w-px bg-white/[0.08] xl:block"
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={workingAction !== null || !hasCapturedPage}
+                  onClick={() => setHandoffMode('compare')}
+                >
+                  <ScanSearch className="size-3.5" />
+                  Compare with Implementation
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={workingAction !== null || !hasCapturedPage}
+                  onClick={() => setHandoffMode('build')}
+                >
+                  <Hammer className="size-3.5" />
+                  Build from Capture
+                </Button>
+              </div>
             </div>
           </div>
 
           <Tabs.List
-            className="relative flex min-w-0 gap-1 overflow-x-auto"
+            className="relative -ml-3 flex min-w-0 gap-1 overflow-x-auto"
             aria-label="Capture workspace sections"
           >
             {WORKSPACE_TABS.map((tab) => (
@@ -296,7 +335,7 @@ export function ResultWorkspace({ controller, notify }: ResultWorkspaceProps) {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
         <div className="mx-auto w-full max-w-[1440px]">
           <TabPanel value="Overview">
             <OverviewTab manifest={manifest} />
