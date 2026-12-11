@@ -378,11 +378,11 @@ export function EmptyState({ controller }: EmptyStateProps) {
 
             <div className="mt-2.5 min-h-5 px-1">
               {urlError ? (
-                <p id="url-error" role="alert" className="text-[11px] text-red-400">
+                <p id="url-error" role="alert" className="text-[12px] text-red-400">
                   {urlError}
                 </p>
               ) : (
-                <p id="capture-summary" className="text-[11px] text-zinc-450">
+                <p id="capture-summary" className="text-[12px] text-zinc-450">
                   Enter a domain or a full URL. Domains start with HTTPS.
                 </p>
               )}
@@ -390,7 +390,7 @@ export function EmptyState({ controller }: EmptyStateProps) {
 
             <Collapsible.Root open={advancedOpen} onOpenChange={setAdvancedOpen} className="mt-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.055] px-1 py-3">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-zinc-500">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-zinc-450">
                   <span className="text-zinc-400">
                     {config.engine === 'webkit'
                       ? 'WebKit'
@@ -404,7 +404,7 @@ export function EmptyState({ controller }: EmptyStateProps) {
                   <span>{userAgentChoiceLabel(userAgentSelection)}</span>
                   <span>{proxySummary}</span>
                 </div>
-                <Collapsible.Trigger className="settings-trigger flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium text-zinc-500 outline-none transition-colors hover:bg-white/[0.05] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50">
+                <Collapsible.Trigger className="settings-trigger flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-zinc-450 outline-none transition-colors hover:bg-white/[0.05] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50">
                   <Settings2 className="size-3.5" />
                   Advanced
                   <ChevronRight className="settings-chevron size-3.5 transition-transform" />
@@ -475,7 +475,7 @@ export function EmptyState({ controller }: EmptyStateProps) {
               <History className="size-3.5 text-zinc-450" />
               <h2
                 id="recent-heading"
-                className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-450"
+                className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-450"
               >
                 Recent captures
               </h2>
@@ -497,7 +497,7 @@ export function EmptyState({ controller }: EmptyStateProps) {
                     onChange={(event) => setRecentQuery(event.target.value)}
                     placeholder="Search history"
                     aria-label="Search capture history"
-                    className="h-7 w-[190px] pl-7 text-[10px]"
+                    className="h-7 w-[190px] pl-7 text-[11px]"
                   />
                 </div>
               ) : null}
@@ -527,8 +527,8 @@ export function EmptyState({ controller }: EmptyStateProps) {
               ))
             ) : model.recents.length > 0 ? (
               <div className="flex min-h-[96px] flex-col items-center justify-center px-5 text-center">
-                <Search className="mb-2 size-4 text-zinc-500" />
-                <p className="text-[12px] text-zinc-500">No captures match this search.</p>
+                <Search className="mb-2 size-4 text-zinc-450" />
+                <p className="text-[12px] text-zinc-450">No captures match this search.</p>
               </div>
             ) : (
               <div className="flex min-h-[112px] items-center gap-4 px-5 sm:px-6">
@@ -537,7 +537,7 @@ export function EmptyState({ controller }: EmptyStateProps) {
                 </span>
                 <div>
                   <h3 className="text-sm font-medium text-zinc-250">No captures yet</h3>
-                  <p className="text-[12px] text-zinc-500">
+                  <p className="text-[12px] text-zinc-450">
                     Pull your first site or import an existing capture folder.
                   </p>
                 </div>
@@ -545,17 +545,17 @@ export function EmptyState({ controller }: EmptyStateProps) {
             )}
           </div>
           {!model.recentsLoading && model.recents.length > 0 ? (
-            <p className="mt-2 px-1 text-[10px] tabular-nums text-zinc-500">
+            <p className="mt-2 px-1 text-[11px] tabular-nums text-zinc-450">
               {filteredRecents.length} of {model.recents.length} captures
             </p>
           ) : null}
           {model.recentsError ? (
-            <p className="mt-2 px-1 text-[11px] text-amber-400/80">{model.recentsError}</p>
+            <p className="mt-2 px-1 text-[12px] text-amber-400/80">{model.recentsError}</p>
           ) : null}
         </section>
 
         <footer className="mt-auto flex justify-center pt-10">
-          <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
+          <div className="flex items-center gap-1.5 text-[11px] text-zinc-450">
             <ShieldCheck className="size-3" />
             Captures stay on this device
           </div>
@@ -639,7 +639,7 @@ function AdvancedSettings({
                 onClick={() => toggleViewport(name)}
                 aria-pressed={selected}
                 className={cn(
-                  'flex h-7 flex-1 items-center justify-center gap-1 rounded-[6px] text-[10px] capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
+                  'flex h-7 flex-1 items-center justify-center gap-1 rounded-[6px] text-[11px] capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
                   selected ? 'bg-white/[0.1] text-zinc-200' : 'text-zinc-450 hover:text-zinc-300',
                 )}
               >
@@ -719,7 +719,7 @@ function AdvancedSettings({
             type="button"
             onClick={onChooseOutput}
             aria-describedby={outputError ? 'advanced-settings-error' : undefined}
-            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[9px] border border-white/[0.09] bg-black/20 px-3 text-left text-[11px] text-zinc-500 outline-none transition-colors hover:border-white/[0.14] hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[9px] border border-white/[0.09] bg-black/20 px-3 text-left text-[12px] text-zinc-450 outline-none transition-colors hover:border-white/[0.14] hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
           >
             <Folder className="size-3.5 shrink-0" />
             <span className="truncate">{outputDirectory ?? 'Automatic capture folder'}</span>
@@ -735,7 +735,7 @@ function AdvancedSettings({
         <p
           id="advanced-settings-error"
           role="alert"
-          className="-mt-2 text-[10px] leading-4 text-red-400 sm:col-span-2"
+          className="-mt-2 text-[11px] leading-4 text-red-400 sm:col-span-2"
         >
           {outputError}
         </p>
@@ -767,7 +767,7 @@ function UserAgentSettings({
           value={selection}
           onChange={(event) => onSelectionChange(event.target.value as UserAgentChoice)}
           aria-label="User-Agent preset"
-          className="h-9 w-full appearance-none rounded-[9px] border border-white/[0.09] bg-[#101116] px-3 text-[11px] text-zinc-300 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+          className="h-9 w-full appearance-none rounded-[9px] border border-white/[0.09] bg-[#101116] px-3 text-[12px] text-zinc-300 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
         >
           <option value="browser-default">Browser default</option>
           {USER_AGENT_PRESETS.map((preset) => (
@@ -788,10 +788,10 @@ function UserAgentSettings({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            className="font-mono text-[10px]"
+            className="font-mono text-[11px]"
           />
         ) : (
-          <div className="flex h-9 min-w-0 items-center rounded-[9px] border border-white/[0.06] bg-black/15 px-3 text-[10px] text-zinc-450">
+          <div className="flex h-9 min-w-0 items-center rounded-[9px] border border-white/[0.06] bg-black/15 px-3 text-[11px] text-zinc-450">
             <span className="truncate">
               {selection === 'browser-default'
                 ? 'Use the rendering engine’s native identity.'
@@ -838,10 +838,10 @@ function ProxySettings({
               <Network className="size-3.5 text-blue-300/80" />
             </div>
             <div className="min-w-0">
-              <h3 id="proxy-routing-heading" className="text-[11px] font-medium text-zinc-300">
+              <h3 id="proxy-routing-heading" className="text-[12px] font-medium text-zinc-300">
                 Proxy pool
               </h3>
-              <p className="mt-0.5 text-[10px] leading-4 text-zinc-450">
+              <p className="mt-0.5 text-[11px] leading-4 text-zinc-450">
                 Endpoints and routing settings are saved. Basic-auth credentials are request-only,
                 never written to history or capture files, and must be re-entered for Capture Again.
               </p>
@@ -850,14 +850,14 @@ function ProxySettings({
 
           <div className="mt-3 grid gap-2 sm:grid-cols-3">
             <label>
-              <span className="mb-1.5 block text-[10px] text-zinc-500">Selection</span>
+              <span className="mb-1.5 block text-[11px] text-zinc-450">Selection</span>
               <select
                 value={value.selection}
                 onChange={(event) =>
                   onChange({ ...value, selection: event.target.value as ProxySelectionMode })
                 }
                 aria-label="Proxy selection mode"
-                className="h-9 w-full appearance-none rounded-[9px] border border-white/[0.09] bg-[#101116] px-3 text-[11px] text-zinc-300 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                className="h-9 w-full appearance-none rounded-[9px] border border-white/[0.09] bg-[#101116] px-3 text-[12px] text-zinc-300 outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
               >
                 <option value="round-robin">Round robin</option>
                 <option value="random">Random</option>
@@ -887,7 +887,7 @@ function ProxySettings({
               >
                 <div className="flex items-start gap-2">
                   <label className="min-w-0 flex-1">
-                    <span className="mb-1.5 block text-[10px] text-zinc-500">
+                    <span className="mb-1.5 block text-[11px] text-zinc-450">
                       Proxy {index + 1}
                     </span>
                     <Input
@@ -899,7 +899,7 @@ function ProxySettings({
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck={false}
-                      className="font-mono text-[10px]"
+                      className="font-mono text-[11px]"
                     />
                   </label>
                   <button
@@ -923,13 +923,13 @@ function ProxySettings({
                       ...(!entry.authenticationRequired ? {} : { username: '', password: '' }),
                     })
                   }
-                  className="mt-2 flex items-center gap-2 rounded-md px-1 py-1 text-[10px] text-zinc-450 outline-none transition-colors hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                  className="mt-2 flex items-center gap-2 rounded-md px-1 py-1 text-[11px] text-zinc-450 outline-none transition-colors hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
                 >
                   <KeyRound className="size-3" />
                   Basic authentication
                   <span
                     className={cn(
-                      'rounded px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.08em]',
+                      'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]',
                       entry.authenticationRequired
                         ? 'bg-blue-400/[0.09] text-blue-300/80'
                         : 'bg-white/[0.04] text-zinc-450',
@@ -965,7 +965,7 @@ function ProxySettings({
                       />
                     </div>
                     {entry.server.trimStart().toLowerCase().startsWith('http://') ? (
-                      <p className="mt-2 text-[9px] leading-4 text-amber-300/75" role="note">
+                      <p className="mt-2 text-[11px] leading-4 text-amber-300/75" role="note">
                         Basic credentials are not encrypted over an HTTP proxy. Use an HTTPS proxy
                         endpoint to protect the client-to-proxy hop.
                       </p>
@@ -977,7 +977,7 @@ function ProxySettings({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[9px] text-zinc-450">
+            <p className="text-[11px] text-zinc-450">
               {value.entries.length} of {MAX_PROXY_POOL_ENTRIES} endpoints
             </p>
             <Button
@@ -1011,17 +1011,17 @@ function Setting({
   if (group) {
     return (
       <fieldset className={cn('m-0 min-w-0 border-0 p-0', className)}>
-        <legend className="mb-1.5 block p-0 text-[11px] font-medium text-zinc-300">{label}</legend>
+        <legend className="mb-1.5 block p-0 text-[12px] font-medium text-zinc-300">{label}</legend>
         {children}
-        <p className="mt-1.5 text-[10px] leading-4 text-zinc-450">{hint}</p>
+        <p className="mt-1.5 text-[11px] leading-4 text-zinc-450">{hint}</p>
       </fieldset>
     );
   }
   return (
     <label className={className}>
-      <span className="mb-1.5 block text-[11px] font-medium text-zinc-300">{label}</span>
+      <span className="mb-1.5 block text-[12px] font-medium text-zinc-300">{label}</span>
       {children}
-      <span className="mt-1.5 block text-[10px] leading-4 text-zinc-450">{hint}</span>
+      <span className="mt-1.5 block text-[11px] leading-4 text-zinc-450">{hint}</span>
     </label>
   );
 }
@@ -1041,7 +1041,7 @@ function NumberSetting({
 }) {
   return (
     <label>
-      <span className="mb-1.5 block text-[10px] text-zinc-500">{label}</span>
+      <span className="mb-1.5 block text-[11px] text-zinc-450">{label}</span>
       <Input
         type="number"
         value={value}
@@ -1087,8 +1087,8 @@ function ToggleRow({
         />
       </span>
       <span className="min-w-0">
-        <span className="block text-[11px] font-medium text-zinc-300">{label}</span>
-        <span className="block text-[10px] leading-4 text-zinc-450">{description}</span>
+        <span className="block text-[12px] font-medium text-zinc-300">{label}</span>
+        <span className="block text-[11px] leading-4 text-zinc-450">{description}</span>
       </span>
     </button>
   );
@@ -1112,7 +1112,7 @@ function RecentRow({
         onClick={() => void onOpen(recent.captureId)}
         className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-3 text-left outline-none transition-colors focus-visible:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400/50 disabled:cursor-default disabled:opacity-55"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-[8px] border border-white/[0.08] bg-black/20 text-[11px] font-semibold uppercase text-zinc-400">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[8px] border border-white/[0.08] bg-black/20 text-[12px] font-semibold uppercase text-zinc-400">
           {recent.hostname.charAt(0)}
         </span>
         <span className="min-w-0 flex-1">
@@ -1121,22 +1121,22 @@ function RecentRow({
               {recent.displayName || recent.hostname}
             </span>
             {unavailable ? (
-              <span className="shrink-0 rounded border border-amber-400/15 bg-amber-400/[0.07] px-1.5 py-0.5 text-[9px] text-amber-300/75">
+              <span className="shrink-0 rounded border border-amber-400/15 bg-amber-400/[0.07] px-1.5 py-0.5 text-[11px] text-amber-300/75">
                 {recent.availability === 'trashed' ? 'In Trash' : 'Folder missing'}
               </span>
             ) : null}
           </span>
-          <span className="mt-0.5 block truncate text-[10px] text-zinc-450">{recent.url}</span>
+          <span className="mt-0.5 block truncate text-[11px] text-zinc-450">{recent.url}</span>
         </span>
-        <span className="hidden items-center gap-3 text-[10px] text-zinc-450 sm:flex">
+        <span className="hidden items-center gap-3 text-[11px] text-zinc-450 sm:flex">
           <span>{recent.pageCount} pages</span>
           <span>{recent.assetCount} assets</span>
           <span className="w-12 text-right">{formatBytes(recent.byteSize, true)}</span>
         </span>
-        <span className="w-[62px] shrink-0 text-right text-[10px] text-zinc-450">
+        <span className="w-[62px] shrink-0 text-right text-[11px] text-zinc-450">
           {relativeTime(recent.capturedAt)}
         </span>
-        <ChevronRight className="size-3.5 shrink-0 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-400" />
+        <ChevronRight className="size-3.5 shrink-0 text-zinc-450 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-400" />
       </button>
       <button
         type="button"
@@ -1144,7 +1144,7 @@ function RecentRow({
         onClick={() => {
           if (recent.recipe !== null) onCaptureAgain(recent.recipe);
         }}
-        className="m-2 ml-0 flex shrink-0 items-center gap-1.5 rounded-[7px] border border-white/[0.07] px-2.5 text-[10px] font-medium text-zinc-500 outline-none transition-colors hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50 disabled:cursor-not-allowed disabled:opacity-35"
+        className="m-2 ml-0 flex shrink-0 items-center gap-1.5 rounded-[7px] border border-white/[0.07] px-2.5 text-[11px] font-medium text-zinc-450 outline-none transition-colors hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50 disabled:cursor-not-allowed disabled:opacity-35"
         aria-label={`Capture ${recent.hostname} again`}
         title={
           recent.recipe === null

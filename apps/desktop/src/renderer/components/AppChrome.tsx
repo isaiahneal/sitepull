@@ -37,7 +37,7 @@ export function AppChrome({ screen, hostname, onHome, children }: AppChromeProps
         </button>
 
         {hostname && screen === 'results' ? (
-          <div className="ml-2 flex min-w-0 items-center gap-2 text-[12px] text-zinc-600">
+          <div className="ml-2 flex min-w-0 items-center gap-2 text-[12px] text-zinc-500">
             <span>/</span>
             <span className="max-w-[32vw] truncate text-zinc-400">{hostname}</span>
           </div>
@@ -45,20 +45,20 @@ export function AppChrome({ screen, hostname, onHome, children }: AppChromeProps
 
         <div className="ml-auto flex items-center gap-2">
           {screen === 'capturing' ? (
-            <div className="flex items-center gap-2 rounded-full border border-blue-400/15 bg-blue-400/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-blue-300">
+            <div className="flex items-center gap-2 rounded-full border border-blue-400/15 bg-blue-400/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-blue-300">
               <span className="capture-pulse size-1.5 rounded-full bg-blue-400" />
               Live capture
             </div>
           ) : null}
           {screen === 'results' ? (
-            <div className="flex items-center gap-1.5 text-[11px] text-emerald-400/80">
+            <div className="flex items-center gap-1.5 text-[12px] text-emerald-400/80">
               <CircleCheck className="size-3.5" />
               Capture complete
             </div>
           ) : null}
           {screen === 'empty' ? (
             <div
-              className="no-drag hidden items-center gap-1 rounded-md border border-white/[0.07] bg-white/[0.035] px-2 py-1 text-[10px] text-zinc-500 sm:flex"
+              className="no-drag hidden items-center gap-1 rounded-md border border-white/[0.07] bg-white/[0.035] px-2 py-1 text-[11px] text-zinc-450 sm:flex"
               title="Start capture shortcut"
             >
               {isMacOs ? <Command className="size-3" /> : <Keyboard className="size-3" />}
@@ -69,7 +69,7 @@ export function AppChrome({ screen, hostname, onHome, children }: AppChromeProps
             <button
               type="button"
               onClick={onHome}
-              className="no-drag grid size-7 place-items-center rounded-md text-zinc-500 outline-none transition-colors hover:bg-white/[0.06] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+              className="no-drag grid size-7 place-items-center rounded-md text-zinc-450 outline-none transition-colors hover:bg-white/[0.06] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50"
               aria-label="New capture"
               title="New capture"
             >

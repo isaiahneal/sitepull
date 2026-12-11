@@ -71,8 +71,8 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
             <span
               className={
                 health.status === 'complete'
-                  ? 'inline-flex items-center gap-1.5 text-[10px] text-emerald-400/70'
-                  : 'inline-flex items-center gap-1.5 text-[10px] text-amber-300/75'
+                  ? 'inline-flex items-center gap-1.5 text-[11px] text-emerald-400/70'
+                  : 'inline-flex items-center gap-1.5 text-[11px] text-amber-300/75'
               }
             >
               {health.status === 'complete' ? (
@@ -114,7 +114,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
           />
         </div>
         {health.status === 'review' ? (
-          <div className="mt-3 rounded-[8px] border border-amber-300/[0.1] bg-amber-300/[0.035] px-3 py-2 text-[10px] leading-5 text-amber-100/55">
+          <div className="mt-3 rounded-[8px] border border-amber-300/[0.1] bg-amber-300/[0.035] px-3 py-2 text-[11px] leading-5 text-amber-100/55">
             {health.failedPages > 0 ? (
               <p>
                 Failed routes: <span className="font-mono">{health.failedRoutes.join(', ')}</span>
@@ -171,7 +171,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
             ) : null}
           </div>
         ) : (
-          <p className="mt-3 text-[10px] leading-5 text-zinc-650">
+          <p className="mt-3 text-[11px] leading-5 text-zinc-500">
             Sitepull recorded no failed pages, unavailable or HTTP-error resources, truncated
             visible-element inventories, or inaccessible stylesheet rule lists. URL skips still
             reflect the configured depth, origin, duplicate, and page-count boundaries.
@@ -185,7 +185,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
             <SectionHeading
               eyebrow={page?.route ?? '/'}
               title="Responsive capture"
-              aside={<span className="text-[10px] text-zinc-650">Viewport</span>}
+              aside={<span className="text-[11px] text-zinc-500">Viewport</span>}
             />
           </div>
           <div className="grid min-h-[390px] gap-px bg-white/[0.06] sm:grid-cols-[minmax(0,1fr)_200px]">
@@ -210,7 +210,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
               eyebrow="Extracted"
               title="Dominant palette"
               aside={
-                <span className="text-[10px] text-zinc-650">
+                <span className="text-[11px] text-zinc-500">
                   {manifest.design.colors.length} colors
                 </span>
               }
@@ -225,7 +225,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
                     className="aspect-square rounded-[7px] border border-white/[0.1] shadow-[inset_0_0_0_1px_rgba(0,0,0,.14)]"
                     style={{ backgroundColor: safeCssColor(color.normalizedValue) }}
                   />
-                  <p className="mt-1 truncate font-mono text-[8px] text-zinc-650">
+                  <p className="mt-1 truncate font-mono text-[11px] text-zinc-500">
                     {color.normalizedValue}
                   </p>
                 </div>
@@ -237,13 +237,13 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
             <SectionHeading
               eyebrow="Routes"
               title="Captured pages"
-              aside={<span className="text-[10px] text-zinc-650">{manifest.pages.length}</span>}
+              aside={<span className="text-[11px] text-zinc-500">{manifest.pages.length}</span>}
             />
             <div className="mt-3 space-y-0.5">
               {routes.map((route) => (
                 <div
                   key={route.id}
-                  className="flex items-center gap-2 rounded-md px-1.5 py-1.5 text-[10px] hover:bg-white/[0.03]"
+                  className="flex items-center gap-2 rounded-md px-1.5 py-1.5 text-[11px] hover:bg-white/[0.03]"
                 >
                   <span
                     aria-hidden="true"
@@ -264,16 +264,16 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
                         ? 'capitalize text-emerald-400/55'
                         : route.status === 'failed'
                           ? 'capitalize text-red-400/65'
-                          : 'capitalize text-zinc-650'
+                          : 'capitalize text-zinc-500'
                     }
                   >
                     {route.status}
                   </span>
-                  <span className="text-zinc-700">{formatBytes(route.metrics.byteSize, true)}</span>
+                  <span className="text-zinc-500">{formatBytes(route.metrics.byteSize, true)}</span>
                 </div>
               ))}
               {manifest.pages.length > routes.length ? (
-                <p className="px-1.5 pt-1 text-[9px] text-zinc-700">
+                <p className="px-1.5 pt-1 text-[11px] text-zinc-500">
                   +{manifest.pages.length - routes.length} more routes
                 </p>
               ) : null}
@@ -287,7 +287,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
           <SectionHeading
             eyebrow="Typography"
             title="Repeated type treatments"
-            aside={<Type className="size-3.5 text-zinc-650" />}
+            aside={<Type className="size-3.5 text-zinc-500" />}
           />
           <div className="mt-4 divide-y divide-white/[0.055]">
             {topTypography.map((token, index) => (
@@ -306,9 +306,9 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
                   >
                     {token.inferredRole ?? `Style ${index + 1}`}
                   </p>
-                  <p className="mt-1 truncate text-[9px] text-zinc-650">{token.fontFamily}</p>
+                  <p className="mt-1 truncate text-[11px] text-zinc-500">{token.fontFamily}</p>
                 </div>
-                <div className="text-right font-mono text-[9px] leading-4 text-zinc-600">
+                <div className="text-right font-mono text-[11px] leading-4 text-zinc-500">
                   <div>
                     {token.fontSize} / {token.lineHeight}
                   </div>
@@ -323,7 +323,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
           <SectionHeading
             eyebrow="Inferred"
             title="Top component candidates"
-            aside={<span className="text-[10px] text-zinc-650">Deterministic</span>}
+            aside={<span className="text-[11px] text-zinc-500">Deterministic</span>}
           />
           <div className="mt-3 space-y-1">
             {components.map((component) => (
@@ -332,10 +332,10 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
                 className="rounded-[8px] border border-transparent px-2 py-2 hover:border-white/[0.06] hover:bg-white/[0.025]"
               >
                 <div className="mb-1.5 flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-medium text-zinc-300">
+                  <span className="text-[12px] font-medium text-zinc-300">
                     {component.suggestedName}
                   </span>
-                  <span className="text-[9px] text-zinc-650">
+                  <span className="text-[11px] text-zinc-500">
                     {component.occurrences} occurrences
                   </span>
                 </div>
@@ -369,7 +369,7 @@ function HealthMetric({
       >
         {value}
       </p>
-      <p className="mt-0.5 text-[9px] uppercase tracking-[0.08em] text-zinc-650">{label}</p>
+      <p className="mt-0.5 text-[10px] uppercase tracking-[0.08em] text-zinc-500">{label}</p>
     </div>
   );
 }
@@ -387,7 +387,7 @@ function SummaryMetric({
 }) {
   return (
     <WorkspacePanel className={`px-3 py-3 ${className ?? ''}`}>
-      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-zinc-650">
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
         <Icon className="size-3" /> {label}
       </div>
       <p className="mt-1.5 text-[15px] font-medium tracking-[-0.025em] text-zinc-200 tabular-nums">
@@ -410,7 +410,7 @@ function ScreenshotPreview({
 }) {
   return (
     <div className="relative min-h-[360px] bg-[#0c0d10] p-3">
-      <div className="absolute left-5 top-5 z-10 rounded-md border border-black/30 bg-black/70 px-2 py-1 text-[9px] font-medium text-zinc-300 backdrop-blur-md">
+      <div className="absolute left-5 top-5 z-10 rounded-md border border-black/30 bg-black/70 px-2 py-1 text-[11px] font-medium text-zinc-300 backdrop-blur-md">
         {label}
       </div>
       {screenshot ? (
@@ -421,7 +421,7 @@ function ScreenshotPreview({
           className="object-cover object-top"
         />
       ) : (
-        <div className="grid h-full min-h-[360px] place-items-center rounded-[8px] border border-dashed border-white/[0.08] text-[10px] text-zinc-700">
+        <div className="grid h-full min-h-[360px] place-items-center rounded-[8px] border border-dashed border-white/[0.08] text-[11px] text-zinc-500">
           Viewport was not captured
         </div>
       )}

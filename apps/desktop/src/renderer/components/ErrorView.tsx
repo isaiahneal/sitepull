@@ -56,7 +56,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
         <div className="mx-auto mb-5 grid size-11 place-items-center rounded-[12px] border border-red-400/15 bg-red-400/[0.07] shadow-[0_12px_40px_rgba(0,0,0,.25)]">
           <CircleAlert className="size-5 text-red-400" strokeWidth={1.7} />
         </div>
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.13em] text-red-400/70">
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-red-400/70">
           {error.code.replaceAll('_', ' ')}
         </p>
         <h1
@@ -68,7 +68,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
         <p className="mx-auto mt-3 max-w-[470px] text-[13px] leading-5 text-zinc-400">
           {error.message}
         </p>
-        <p className="mx-auto mt-2 max-w-[470px] text-[12px] leading-5 text-zinc-600">
+        <p className="mx-auto mt-2 max-w-[470px] text-[12px] leading-5 text-zinc-500">
           {ERROR_GUIDANCE[error.code] ??
             'Review the details below, adjust the capture settings if needed, and retry.'}
         </p>
@@ -92,31 +92,31 @@ export function ErrorView({ controller }: ErrorViewProps) {
                       <Dialog.Title className="text-[15px] font-semibold text-zinc-100">
                         Capture error details
                       </Dialog.Title>
-                      <Dialog.Description className="mt-1 text-[11px] leading-4 text-zinc-500">
+                      <Dialog.Description className="mt-1 text-[12px] leading-4 text-zinc-450">
                         Use this structured report when diagnosing the capture. Sensitive page
                         content is not included.
                       </Dialog.Description>
                     </div>
                     <Dialog.Close
-                      className="grid size-7 shrink-0 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/[0.06] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                      className="grid size-7 shrink-0 place-items-center rounded-md text-zinc-450 outline-none hover:bg-white/[0.06] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50"
                       aria-label="Close details"
                     >
                       <X className="size-4" />
                     </Dialog.Close>
                   </div>
 
-                  <dl className="mt-5 grid grid-cols-[100px_minmax(0,1fr)] gap-x-4 gap-y-2 text-[11px]">
-                    <dt className="text-zinc-600">Code</dt>
+                  <dl className="mt-5 grid grid-cols-[100px_minmax(0,1fr)] gap-x-4 gap-y-2 text-[12px]">
+                    <dt className="text-zinc-500">Code</dt>
                     <dd className="font-mono text-zinc-300">{error.code}</dd>
-                    <dt className="text-zinc-600">Stage</dt>
+                    <dt className="text-zinc-500">Stage</dt>
                     <dd className="text-zinc-300">
                       {error.stage ? readableStage(error.stage) : 'Desktop orchestration'}
                     </dd>
-                    <dt className="text-zinc-600">Retryable</dt>
+                    <dt className="text-zinc-500">Retryable</dt>
                     <dd className="text-zinc-300">{error.retryable ? 'Yes' : 'No'}</dd>
                   </dl>
 
-                  <pre className="mt-4 max-h-[260px] overflow-auto rounded-[9px] border border-white/[0.07] bg-[#090a0d] p-3 font-mono text-[10px] leading-5 text-zinc-400">
+                  <pre className="mt-4 max-h-[260px] overflow-auto rounded-[9px] border border-white/[0.07] bg-[#090a0d] p-3 font-mono text-[11px] leading-5 text-zinc-400">
                     {detailText}
                   </pre>
                   <div className="mt-4 flex justify-end gap-2">

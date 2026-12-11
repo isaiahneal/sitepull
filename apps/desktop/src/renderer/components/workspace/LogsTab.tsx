@@ -104,27 +104,27 @@ export function LogsTab({ liveLogs, readCaptureFile }: LogsTabProps) {
               onClick={() => setLevel(entry)}
               aria-pressed={level === entry}
               className={cn(
-                'rounded-[7px] px-2.5 py-1.5 text-[9px] capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
+                'rounded-[7px] px-2.5 py-1.5 text-[11px] capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
                 level === entry
                   ? 'bg-white/[0.09] text-zinc-200'
-                  : 'text-zinc-650 hover:bg-white/[0.035] hover:text-zinc-300',
+                  : 'text-zinc-500 hover:bg-white/[0.035] hover:text-zinc-300',
               )}
             >
               {entry}
-              <span className="ml-1 text-zinc-750">
+              <span className="ml-1 text-zinc-500">
                 {entry === 'all' ? logs.length : logs.filter((log) => log.level === entry).length}
               </span>
             </button>
           ))}
         </div>
         <div className="relative ml-auto w-full sm:w-[230px]">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-650" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-500" />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search messages"
             aria-label="Search log messages"
-            className="h-8 pl-8 text-[11px]"
+            className="h-8 pl-8 text-[12px]"
           />
         </div>
       </div>
@@ -132,14 +132,14 @@ export function LogsTab({ liveLogs, readCaptureFile }: LogsTabProps) {
       {truncated ? (
         <div
           role="status"
-          className="border-b border-amber-400/10 bg-amber-400/[0.05] px-3 py-2 text-[9px] text-amber-300/70"
+          className="border-b border-amber-400/10 bg-amber-400/[0.05] px-3 py-2 text-[11px] text-amber-300/70"
         >
           Showing the first 1 MB of the structured log. Any partial final JSONL record is omitted.
         </div>
       ) : null}
 
       {showLoading ? (
-        <div className="grid min-h-[420px] place-items-center text-[10px] text-zinc-650">
+        <div className="grid min-h-[420px] place-items-center text-[11px] text-zinc-500">
           <div className="text-center">
             <LoaderCircle className="mx-auto mb-2 size-4 animate-spin" />
             Loading structured logs
@@ -169,8 +169,8 @@ export function LogsTab({ liveLogs, readCaptureFile }: LogsTabProps) {
 function LogRow({ log }: { readonly log: StructuredLog }) {
   const hasContext = log.context && Object.keys(log.context).length > 0;
   const content = (
-    <div className="grid min-h-9 grid-cols-[66px_42px_120px_minmax(0,1fr)] items-start gap-2 px-3 py-2 text-[9px] max-md:grid-cols-[60px_40px_minmax(0,1fr)]">
-      <span className="tabular-nums text-zinc-750">
+    <div className="grid min-h-9 grid-cols-[66px_42px_120px_minmax(0,1fr)] items-start gap-2 px-3 py-2 text-[11px] max-md:grid-cols-[60px_40px_minmax(0,1fr)]">
+      <span className="tabular-nums text-zinc-500">
         {new Date(log.timestamp).toLocaleTimeString([], {
           hour12: false,
           hour: '2-digit',
@@ -179,7 +179,7 @@ function LogRow({ log }: { readonly log: StructuredLog }) {
         })}
       </span>
       <span className={cn('uppercase', levelColor(log.level))}>{log.level}</span>
-      <span className="truncate text-zinc-650 max-md:hidden" title={log.stage ?? undefined}>
+      <span className="truncate text-zinc-500 max-md:hidden" title={log.stage ?? undefined}>
         {log.stage ? readableStage(log.stage) : 'General'}
       </span>
       <span className="min-w-0 break-words text-zinc-400">{log.message}</span>
@@ -191,11 +191,11 @@ function LogRow({ log }: { readonly log: StructuredLog }) {
   return (
     <Collapsible.Root className="border-b border-white/[0.045]">
       <Collapsible.Trigger className="log-row-trigger flex w-full items-start text-left outline-none hover:bg-white/[0.018] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400/50">
-        <ChevronRight className="log-row-chevron ml-2 mt-3 size-3 shrink-0 text-zinc-700 transition-transform" />
+        <ChevronRight className="log-row-chevron ml-2 mt-3 size-3 shrink-0 text-zinc-500 transition-transform" />
         <div className="min-w-0 flex-1">{content}</div>
       </Collapsible.Trigger>
       <Collapsible.Panel className="collapsible-panel overflow-hidden">
-        <pre className="mx-3 mb-2 ml-[86px] max-h-[180px] overflow-auto rounded-[7px] border border-white/[0.06] bg-black/20 p-2.5 text-[8px] leading-4 text-zinc-550">
+        <pre className="mx-3 mb-2 ml-[86px] max-h-[180px] overflow-auto rounded-[7px] border border-white/[0.06] bg-black/20 p-2.5 text-[11px] leading-4 text-zinc-450">
           {JSON.stringify(log.context, null, 2)}
         </pre>
       </Collapsible.Panel>
@@ -207,7 +207,7 @@ function levelColor(level: LogLevel): string {
   if (level === 'error') return 'text-red-400';
   if (level === 'warn') return 'text-amber-400';
   if (level === 'info') return 'text-blue-400/80';
-  return 'text-zinc-650';
+  return 'text-zinc-500';
 }
 
 function parseJsonLines(content: string): StructuredLog[] {

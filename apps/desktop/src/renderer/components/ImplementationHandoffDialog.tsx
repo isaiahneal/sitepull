@@ -124,7 +124,7 @@ export function ImplementationHandoffDialog({
                 <Dialog.Title className="text-[16px] font-semibold tracking-[-0.02em] text-zinc-100">
                   {mode === 'build' ? 'Build from this capture' : 'Compare with implementation'}
                 </Dialog.Title>
-                <Dialog.Description className="mt-1 max-w-[700px] text-[11px] leading-4 text-zinc-450">
+                <Dialog.Description className="mt-1 max-w-[700px] text-[12px] leading-4 text-zinc-450">
                   Create an agent-ready brief with exact routes, evidence paths, framework context,
                   and acceptance criteria. Nothing is uploaded or executed.
                 </Dialog.Description>
@@ -146,7 +146,7 @@ export function ImplementationHandoffDialog({
                   />
                   <div className="mt-2 max-h-[220px] space-y-1 overflow-y-auto rounded-[9px] border border-white/[0.07] bg-black/15 p-1.5">
                     {pages.length === 0 ? (
-                      <p className="px-2 py-6 text-center text-[11px] text-zinc-500">
+                      <p className="px-2 py-6 text-center text-[12px] text-zinc-450">
                         This capture has no completed routes to hand off.
                       </p>
                     ) : (
@@ -165,15 +165,15 @@ export function ImplementationHandoffDialog({
                     <div className="mt-2 flex gap-2">
                       <button
                         type="button"
-                        className="text-[10px] font-medium text-blue-300 hover:text-blue-200"
+                        className="text-[11px] font-medium text-blue-300 hover:text-blue-200"
                         onClick={() => setSelectedPageIds(pages.map((page) => page.id))}
                       >
                         Select all
                       </button>
-                      <span className="text-zinc-750">·</span>
+                      <span className="text-zinc-500">·</span>
                       <button
                         type="button"
-                        className="text-[10px] font-medium text-zinc-450 hover:text-zinc-250"
+                        className="text-[11px] font-medium text-zinc-450 hover:text-zinc-250"
                         onClick={() => setSelectedPageIds([])}
                       >
                         Clear
@@ -182,14 +182,14 @@ export function ImplementationHandoffDialog({
                   ) : null}
 
                   <SectionHeading title="Target" className="mt-5" />
-                  <label className="mt-2 block text-[10px] font-medium text-zinc-350">
+                  <label className="mt-2 block text-[11px] font-medium text-zinc-350">
                     Framework
                     <select
                       value={frameworkChoice}
                       onChange={(event) =>
                         setFrameworkChoice(event.target.value as (typeof FRAMEWORKS)[number])
                       }
-                      className="mt-1.5 h-9 w-full rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 text-[11px] text-zinc-200 outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
+                      className="mt-1.5 h-9 w-full rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 text-[12px] text-zinc-200 outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
                     >
                       {FRAMEWORKS.map((option) => (
                         <option key={option}>{option}</option>
@@ -197,18 +197,18 @@ export function ImplementationHandoffDialog({
                     </select>
                   </label>
                   {frameworkChoice === 'Custom' ? (
-                    <label className="mt-3 block text-[10px] font-medium text-zinc-350">
+                    <label className="mt-3 block text-[11px] font-medium text-zinc-350">
                       Custom framework
                       <input
                         value={customFramework}
                         onChange={(event) => setCustomFramework(event.target.value)}
                         placeholder="For example, Nuxt 4"
                         maxLength={128}
-                        className="mt-1.5 h-9 w-full rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 text-[11px] text-zinc-200 outline-none placeholder:text-zinc-650 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
+                        className="mt-1.5 h-9 w-full rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 text-[12px] text-zinc-200 outline-none placeholder:text-zinc-500 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
                       />
                     </label>
                   ) : null}
-                  <label className="mt-3 block text-[10px] font-medium text-zinc-350">
+                  <label className="mt-3 block text-[11px] font-medium text-zinc-350">
                     {mode === 'build'
                       ? 'Destination path or project (optional)'
                       : 'Implementation path or URL'}
@@ -222,7 +222,7 @@ export function ImplementationHandoffDialog({
                       }
                       maxLength={2_048}
                       required={requiresTarget}
-                      className="mt-1.5 h-9 w-full rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 font-mono text-[10px] text-zinc-200 outline-none placeholder:text-zinc-650 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
+                      className="mt-1.5 h-9 w-full rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 font-mono text-[11px] text-zinc-200 outline-none placeholder:text-zinc-500 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
                     />
                   </label>
 
@@ -266,7 +266,7 @@ export function ImplementationHandoffDialog({
                       />
                     ))}
                   </div>
-                  <label className="mt-3 block text-[10px] font-medium text-zinc-350">
+                  <label className="mt-3 block text-[11px] font-medium text-zinc-350">
                     Additional criteria
                     <textarea
                       value={additionalCriteria}
@@ -274,10 +274,10 @@ export function ImplementationHandoffDialog({
                       placeholder="One criterion per line"
                       maxLength={10_000}
                       rows={4}
-                      className="mt-1.5 w-full resize-y rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 py-2 text-[11px] leading-4 text-zinc-200 outline-none placeholder:text-zinc-650 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
+                      className="mt-1.5 w-full resize-y rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 py-2 text-[12px] leading-4 text-zinc-200 outline-none placeholder:text-zinc-500 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
                     />
                   </label>
-                  <label className="mt-3 block text-[10px] font-medium text-zinc-350">
+                  <label className="mt-3 block text-[11px] font-medium text-zinc-350">
                     Notes for the implementer
                     <textarea
                       value={notes}
@@ -285,7 +285,7 @@ export function ImplementationHandoffDialog({
                       placeholder="Constraints, existing commands, or scope boundaries"
                       maxLength={20_000}
                       rows={5}
-                      className="mt-1.5 w-full resize-y rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 py-2 text-[11px] leading-4 text-zinc-200 outline-none placeholder:text-zinc-650 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
+                      className="mt-1.5 w-full resize-y rounded-[8px] border border-white/[0.1] bg-[#0d0e12] px-2.5 py-2 text-[12px] leading-4 text-zinc-200 outline-none placeholder:text-zinc-500 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/15"
                     />
                   </label>
                 </section>
@@ -294,7 +294,7 @@ export function ImplementationHandoffDialog({
 
             <div className="flex flex-col gap-3 border-t border-white/[0.075] bg-black/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-[10px] text-zinc-500">
+                <p className="text-[11px] text-zinc-450">
                   The brief references local files under{' '}
                   <span className="font-mono text-zinc-350">
                     {manifest.summary.outputDirectory}
@@ -302,7 +302,7 @@ export function ImplementationHandoffDialog({
                   .
                 </p>
                 {generationError ? (
-                  <p role="alert" className="mt-1 text-[10px] text-red-400">
+                  <p role="alert" className="mt-1 text-[11px] text-red-400">
                     {generationError}
                   </p>
                 ) : null}
@@ -344,10 +344,10 @@ function SectionHeading({
 }) {
   return (
     <div className={cn('flex items-center justify-between', className)}>
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-zinc-350">
+      <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-350">
         {title}
       </h2>
-      {detail ? <span className="text-[9px] text-zinc-550">{detail}</span> : null}
+      {detail ? <span className="text-[11px] text-zinc-450">{detail}</span> : null}
     </div>
   );
 }
@@ -370,11 +370,13 @@ function CheckRow({
         <Check className="size-3" strokeWidth={3} />
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-[10px] font-medium leading-4 text-zinc-250">
+        <span className="block truncate text-[11px] font-medium leading-4 text-zinc-250">
           {label}
         </span>
         {description ? (
-          <span className="block truncate text-[9px] leading-3.5 text-zinc-550">{description}</span>
+          <span className="block truncate text-[11px] leading-3.5 text-zinc-450">
+            {description}
+          </span>
         ) : null}
       </span>
     </label>

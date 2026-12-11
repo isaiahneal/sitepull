@@ -54,19 +54,19 @@ export function AssetsTab({ manifest }: { readonly manifest: CaptureManifest }) 
                 }}
                 aria-pressed={filter === entry.value}
                 className={cn(
-                  'shrink-0 rounded-[7px] px-2.5 py-1.5 text-[10px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
+                  'shrink-0 rounded-[7px] px-2.5 py-1.5 text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50',
                   filter === entry.value
                     ? 'bg-white/[0.09] text-zinc-200'
-                    : 'text-zinc-600 hover:bg-white/[0.035] hover:text-zinc-300',
+                    : 'text-zinc-500 hover:bg-white/[0.035] hover:text-zinc-300',
                 )}
               >
-                {entry.label} <span className="ml-1 text-zinc-700">{count}</span>
+                {entry.label} <span className="ml-1 text-zinc-500">{count}</span>
               </button>
             );
           })}
         </div>
         <div className="relative ml-auto w-full sm:w-[220px]">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-650" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-500" />
           <Input
             value={query}
             onChange={(event) => {
@@ -75,7 +75,7 @@ export function AssetsTab({ manifest }: { readonly manifest: CaptureManifest }) 
             }}
             placeholder="Filter assets"
             aria-label="Filter assets"
-            className="h-8 pl-8 text-[11px]"
+            className="h-8 pl-8 text-[12px]"
           />
         </div>
       </div>
@@ -91,7 +91,7 @@ export function AssetsTab({ manifest }: { readonly manifest: CaptureManifest }) 
             ))}
           </div>
           {visibleResources.length < resources.length ? (
-            <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#0f1014] px-3 py-2.5 text-[9px] text-zinc-650">
+            <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#0f1014] px-3 py-2.5 text-[11px] text-zinc-500">
               <span>
                 Showing {visibleResources.length} of {resources.length} matching assets
               </span>
@@ -126,14 +126,14 @@ function AssetCard({ resource }: { readonly resource: ResourceManifestEntry }) {
             <div className="mx-auto grid size-10 place-items-center rounded-[10px] border border-white/[0.065] bg-white/[0.025]">
               <AssetGlyph kind={resource.kind} />
             </div>
-            <p className="mt-2 text-[8px] font-semibold uppercase tracking-[0.1em] text-zinc-750">
+            <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
               {resource.kind}
             </p>
           </div>
         </div>
         <span
           className={cn(
-            'absolute right-1.5 top-1.5 rounded border px-1.5 py-0.5 text-[7px] font-semibold uppercase tracking-[0.08em] backdrop-blur-md',
+            'absolute right-1.5 top-1.5 rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] backdrop-blur-md',
             httpError
               ? 'border-red-400/15 bg-red-400/[0.08] text-red-300/75'
               : resource.captured
@@ -146,18 +146,18 @@ function AssetCard({ resource }: { readonly resource: ResourceManifestEntry }) {
       </div>
       <div className="px-1 pb-1 pt-2.5">
         <h3
-          className="truncate text-[10px] font-medium text-zinc-350"
+          className="truncate text-[11px] font-medium text-zinc-350"
           title={fileNameFromUrl(resource.originalUrl)}
         >
           {fileNameFromUrl(resource.originalUrl)}
         </h3>
         <p
-          className="mt-1 truncate font-mono text-[8px] text-zinc-700"
+          className="mt-1 truncate font-mono text-[11px] text-zinc-500"
           title={resource.localPath ?? resource.originalUrl}
         >
           {resource.localPath ?? resource.originalUrl}
         </p>
-        <div className="mt-2 flex items-center justify-between text-[8px] text-zinc-700">
+        <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500">
           <span>{formatBytes(resource.byteSize)}</span>
           <span>
             {resource.referencedByPages.length}{' '}
@@ -171,7 +171,7 @@ function AssetCard({ resource }: { readonly resource: ResourceManifestEntry }) {
 }
 
 function AssetGlyph({ kind }: { readonly kind: ResourceKind }) {
-  const className = 'size-5 text-zinc-650';
+  const className = 'size-5 text-zinc-500';
   if (kind === 'css') return <Braces className={className} />;
   if (kind === 'javascript' || kind === 'source-map') return <Code2 className={className} />;
   if (kind === 'font') return <FileType2 className={className} />;

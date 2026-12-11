@@ -69,13 +69,13 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
       <aside className="flex w-[220px] shrink-0 flex-col border-r border-white/[0.065] bg-[#0d0e12] max-md:w-full max-md:border-b max-md:border-r-0">
         <div className="border-b border-white/[0.06] p-2.5">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-650" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-500" />
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Filter routes"
               aria-label="Filter routes"
-              className="h-8 pl-8 text-[11px]"
+              className="h-8 pl-8 text-[12px]"
             />
           </div>
         </div>
@@ -92,7 +92,7 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
                   'group flex w-full items-center gap-2 rounded-[7px] px-2.5 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50 max-md:w-auto max-md:min-w-[150px]',
                   active
                     ? 'bg-white/[0.075] text-zinc-200'
-                    : 'text-zinc-500 hover:bg-white/[0.035] hover:text-zinc-300',
+                    : 'text-zinc-450 hover:bg-white/[0.035] hover:text-zinc-300',
                 )}
               >
                 <span
@@ -106,13 +106,13 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
                         : 'bg-zinc-600',
                   )}
                 />
-                <span className="min-w-0 flex-1 truncate font-mono text-[10px]">{page.route}</span>
-                <span className="text-[9px] text-zinc-700">{page.depth}</span>
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{page.route}</span>
+                <span className="text-[11px] text-zinc-500">{page.depth}</span>
               </button>
             );
           })}
         </div>
-        <div className="border-t border-white/[0.06] px-3 py-2 text-[9px] text-zinc-700 max-md:hidden">
+        <div className="border-t border-white/[0.06] px-3 py-2 text-[11px] text-zinc-500 max-md:hidden">
           {filteredPages.length} of {manifest.pages.length} routes
         </div>
       </aside>
@@ -124,7 +124,7 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
               <h2 className="max-w-[360px] truncate text-[12px] font-medium text-zinc-250">
                 {selectedPage.title || selectedPage.route}
               </h2>
-              <p className="mt-0.5 max-w-[440px] truncate text-[9px] text-zinc-650">
+              <p className="mt-0.5 max-w-[440px] truncate text-[11px] text-zinc-500">
                 {selectedPage.url}
               </p>
             </div>
@@ -193,7 +193,7 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
                   className={cn('object-top', imageMode === 'full' && 'h-auto object-contain')}
                 />
               ) : (
-                <div className="grid min-h-[360px] w-full max-w-[800px] place-items-center rounded-lg border border-dashed border-white/[0.08] text-[10px] text-zinc-700">
+                <div className="grid min-h-[360px] w-full max-w-[800px] place-items-center rounded-lg border border-dashed border-white/[0.08] text-[11px] text-zinc-500">
                   No screenshot is recorded for this page
                 </div>
               )}
@@ -203,20 +203,20 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
           <div className="grid gap-px border-t border-white/[0.06] bg-white/[0.06] sm:grid-cols-[minmax(240px,1.4fr)_repeat(4,minmax(92px,.65fr))]">
             <div className="min-w-0 bg-[#0f1014] px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <Globe2 className="size-3.5 shrink-0 text-zinc-600" />
+                <Globe2 className="size-3.5 shrink-0 text-zinc-500" />
                 <a
                   href={selectedPage.url}
                   target="_blank"
                   rel="noreferrer"
                   title="Open original URL in your default browser"
-                  className="min-w-0 flex-1 truncate text-[10px] text-blue-400/75 outline-none hover:text-blue-300 hover:underline focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                  className="min-w-0 flex-1 truncate text-[11px] text-blue-400/75 outline-none hover:text-blue-300 hover:underline focus-visible:ring-2 focus-visible:ring-blue-400/50"
                 >
                   {selectedPage.url}
                 </a>
                 <button
                   type="button"
                   onClick={() => void copyUrl()}
-                  className="grid size-6 place-items-center rounded text-zinc-650 outline-none hover:bg-white/[0.05] hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                  className="grid size-6 place-items-center rounded text-zinc-500 outline-none hover:bg-white/[0.05] hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
                   aria-label="Copy original URL"
                 >
                   {copied ? (
@@ -225,7 +225,7 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
                     <Clipboard className="size-3" />
                   )}
                 </button>
-                <ExternalLink className="size-3 text-zinc-700" />
+                <ExternalLink className="size-3 text-zinc-500" />
               </div>
             </div>
             <PageMetric label="Status" value={selectedPage.httpStatus?.toString() ?? '—'} />
@@ -256,8 +256,8 @@ export function PagesTab({ manifest }: { readonly manifest: CaptureManifest }) {
 function PageMetric({ label, value }: { readonly label: string; readonly value: string }) {
   return (
     <div className="bg-[#0f1014] px-3 py-2.5">
-      <p className="text-[8px] font-semibold uppercase tracking-[0.09em] text-zinc-700">{label}</p>
-      <p className="mt-1 truncate text-[10px] tabular-nums text-zinc-400">{value}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{label}</p>
+      <p className="mt-1 truncate text-[11px] tabular-nums text-zinc-400">{value}</p>
     </div>
   );
 }

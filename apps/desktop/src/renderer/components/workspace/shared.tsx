@@ -33,7 +33,7 @@ export function SectionHeading({
     <div className="flex items-end justify-between gap-3">
       <div>
         {eyebrow ? (
-          <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.13em] text-zinc-650">
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
             {eyebrow}
           </p>
         ) : null}
@@ -71,7 +71,7 @@ export function ArtifactImage({
     >
       {failed ? (
         <div className="absolute inset-0 grid place-items-center">
-          <div className="flex flex-col items-center gap-2 text-[10px] text-zinc-650">
+          <div className="flex flex-col items-center gap-2 text-[11px] text-zinc-500">
             <ImageOff className="size-4" />
             {fallbackLabel}
           </div>
@@ -102,9 +102,9 @@ export function EmptyPanel({
   return (
     <div className="grid min-h-[240px] place-items-center p-8 text-center">
       <div>
-        <Icon className="mx-auto mb-3 size-5 text-zinc-700" />
+        <Icon className="mx-auto mb-3 size-5 text-zinc-500" />
         <p className="text-[12px] font-medium text-zinc-400">{title}</p>
-        <p className="mt-1 max-w-[360px] text-[11px] leading-4 text-zinc-650">{detail}</p>
+        <p className="mt-1 max-w-[360px] text-[12px] leading-4 text-zinc-500">{detail}</p>
       </div>
     </div>
   );
@@ -124,7 +124,7 @@ export function ConfidenceBar({ confidence }: { readonly confidence: number }) {
       <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
         <div className="h-full rounded-full bg-blue-400/80" style={{ width: `${percentage}%` }} />
       </div>
-      <span className="w-8 text-right text-[9px] tabular-nums text-zinc-600">{percentage}%</span>
+      <span className="w-8 text-right text-[11px] tabular-nums text-zinc-500">{percentage}%</span>
     </div>
   );
 }
