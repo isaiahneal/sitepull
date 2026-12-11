@@ -314,7 +314,7 @@ export function EmptyState({ controller }: EmptyStateProps) {
 
   return (
     <div className="h-full overflow-y-auto bg-[radial-gradient(ellipse_at_20%_0%,rgba(64,100,176,.13),transparent_55%)]">
-      <div className="mx-auto flex min-h-full w-full max-w-[920px] flex-col px-6 pb-10 pt-[clamp(54px,9vh,104px)] sm:px-10">
+      <div className="mx-auto flex min-h-full w-full max-w-[920px] flex-col px-6 pb-8 pt-[clamp(48px,8vh,96px)] sm:px-10">
         <section aria-labelledby="pull-heading" className="mx-auto w-full max-w-[760px]">
           <div className="mb-6">
             <h1
@@ -491,20 +491,20 @@ export function EmptyState({ controller }: EmptyStateProps) {
               </Button>
               {model.recents.length > 0 ? (
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3 -translate-y-1/2 text-zinc-450" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-500" />
                   <Input
                     value={recentQuery}
                     onChange={(event) => setRecentQuery(event.target.value)}
                     placeholder="Search history"
                     aria-label="Search capture history"
-                    className="h-7 w-[190px] pl-7 text-[11px]"
+                    className="h-8 w-[200px] pl-8 text-[12px]"
                   />
                 </div>
               ) : null}
               <button
                 type="button"
                 onClick={() => void refreshRecents()}
-                className="rounded p-1.5 text-zinc-450 outline-none transition-colors hover:bg-white/[0.05] hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                className="grid size-8 place-items-center rounded-[8px] text-zinc-450 outline-none transition-colors hover:bg-white/[0.05] hover:text-zinc-300 focus-visible:ring-2 focus-visible:ring-blue-400/50"
                 aria-label="Refresh recent captures"
                 title="Refresh"
               >
@@ -1076,7 +1076,7 @@ function ToggleRow({
       <span
         className={cn(
           'relative h-[18px] w-8 shrink-0 rounded-full border transition-colors',
-          checked ? 'border-blue-400/40 bg-blue-500' : 'border-white/[0.12] bg-white/[0.07]',
+          checked ? 'border-white/[0.1] bg-accent' : 'border-white/[0.12] bg-white/[0.07]',
         )}
       >
         <span
@@ -1128,12 +1128,12 @@ function RecentRow({
           </span>
           <span className="mt-0.5 block truncate text-[11px] text-zinc-450">{recent.url}</span>
         </span>
-        <span className="hidden items-center gap-3 text-[11px] text-zinc-450 sm:flex">
+        <span className="hidden items-center gap-3 whitespace-nowrap text-[11px] tabular-nums text-zinc-450 sm:flex">
           <span>{recent.pageCount} pages</span>
           <span>{recent.assetCount} assets</span>
           <span className="w-12 text-right">{formatBytes(recent.byteSize, true)}</span>
         </span>
-        <span className="w-[62px] shrink-0 text-right text-[11px] text-zinc-450">
+        <span className="w-[92px] shrink-0 whitespace-nowrap text-right text-[11px] text-zinc-450">
           {relativeTime(recent.capturedAt)}
         </span>
         <ChevronRight className="size-3.5 shrink-0 text-zinc-450 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-400" />
@@ -1144,7 +1144,7 @@ function RecentRow({
         onClick={() => {
           if (recent.recipe !== null) onCaptureAgain(recent.recipe);
         }}
-        className="m-2 ml-0 flex shrink-0 items-center gap-1.5 rounded-[7px] border border-white/[0.07] px-2.5 text-[11px] font-medium text-zinc-450 outline-none transition-colors hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50 disabled:cursor-not-allowed disabled:opacity-35"
+        className="my-auto mr-3 flex h-8 shrink-0 items-center gap-1.5 rounded-[8px] border border-white/[0.07] px-2.5 text-[12px] font-medium text-zinc-400 outline-none transition-colors hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-blue-400/50 disabled:cursor-not-allowed disabled:opacity-35"
         aria-label={`Capture ${recent.hostname} again`}
         title={
           recent.recipe === null
