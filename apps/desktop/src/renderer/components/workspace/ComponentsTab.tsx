@@ -56,7 +56,7 @@ export function ComponentsTab({ manifest }: { readonly manifest: CaptureManifest
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <h3 className="truncate text-[12px] font-medium text-zinc-250">
+                    <h3 className="truncate text-[13px] font-medium text-zinc-200">
                       {component.suggestedName}
                     </h3>
                     <span className="rounded border border-white/[0.07] px-1 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
@@ -206,7 +206,7 @@ function ComponentDetail({
                 styles.map(([property, value]) => (
                   <div
                     key={property}
-                    className="grid grid-cols-[105px_minmax(0,1fr)] gap-2 border-b border-white/[0.045] px-2 py-1.5 font-mono text-[11px] last:border-0"
+                    className="grid grid-cols-[128px_minmax(0,1fr)] gap-2 border-b border-white/[0.045] px-2 py-1.5 font-mono text-[11px] last:border-0"
                   >
                     <span className="truncate text-blue-300/65">{property}</span>
                     <span className="truncate text-zinc-450" title={value}>
@@ -243,7 +243,7 @@ function ComponentDetail({
               {component.examples.map((item, index) => (
                 <div
                   key={`${item.route}-${item.domPath}-${index}`}
-                  className="grid grid-cols-[90px_minmax(0,1fr)] gap-3 border-b border-white/[0.05] px-3 py-2 font-mono text-[11px] last:border-0"
+                  className="grid grid-cols-[112px_minmax(0,1fr)] gap-3 border-b border-white/[0.05] px-3 py-2 font-mono text-[11px] last:border-0"
                 >
                   <span className="truncate text-zinc-450">{item.route}</span>
                   <span className="truncate text-zinc-500" title={item.domPath}>

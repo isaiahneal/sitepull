@@ -120,6 +120,11 @@ export function fileNameFromUrl(url: string): string {
   }
 }
 
+/** Rounds computed lengths for display, e.g. `18.719999px` becomes `18.72px`. */
+export function formatCssLengths(value: string): string {
+  return value.replace(/-?\d*\.\d{3,}/gu, (match) => String(Number(Number(match).toFixed(2))));
+}
+
 export function readableStage(stage: string): string {
   return stage
     .split('-')

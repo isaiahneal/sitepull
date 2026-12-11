@@ -4,6 +4,7 @@ import {
   captureElapsedMs,
   captureFileUrl,
   formatBytes,
+  formatCssLengths,
   isTextPreviewable,
   normalizeUrlInput,
   normalizeUrlRequestInput,
@@ -11,6 +12,14 @@ import {
 } from './utils.js';
 
 describe('renderer utilities', () => {
+  it('rounds long computed lengths for display only', () => {
+    expect(formatCssLengths('18.719999px')).toBe('18.72px');
+    expect(formatCssLengths('12.48px / 18.719999px')).toBe('12.48px / 18.72px');
+    expect(formatCssLengths('50.3999996px')).toBe('50.4px');
+    expect(formatCssLengths('-0.00999px')).toBe('-0.01px');
+    expect(formatCssLengths('1.5 / normal')).toBe('1.5 / normal');
+  });
+
   it('normalizes a hostname to an HTTPS URL', () => {
     expect(normalizeUrlInput('example.com/docs')).toBe('https://example.com/docs');
     expect(normalizeUrlRequestInput('example.com/docs').protocolInferred).toBe(true);

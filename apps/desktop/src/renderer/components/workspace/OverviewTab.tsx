@@ -11,8 +11,20 @@ import {
 } from 'lucide-react';
 
 import { captureHealthSummary } from '../../lib/capture-health.js';
-import { captureFileUrl, formatBytes, formatCount, safeCssColor } from '../../lib/utils.js';
-import { ArtifactImage, ConfidenceBar, SectionHeading, WorkspacePanel } from './shared.js';
+import {
+  captureFileUrl,
+  formatBytes,
+  formatCount,
+  formatCssLengths,
+  safeCssColor,
+} from '../../lib/utils.js';
+import {
+  ArtifactImage,
+  ConfidenceBar,
+  SectionHeading,
+  StatCard,
+  WorkspacePanel,
+} from './shared.js';
 
 export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }) {
   const page = manifest.pages.find((entry) => entry.status === 'captured') ?? manifest.pages[0];
@@ -30,34 +42,26 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
 
   return (
     <div className="grid gap-5 pb-8">
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-        <SummaryMetric
-          icon={Globe2}
-          value={formatCount(manifest.summary.counts.pages)}
-          label="Pages"
-        />
-        <SummaryMetric
-          icon={Box}
-          value={formatCount(manifest.summary.counts.assets)}
-          label="Assets"
-        />
-        <SummaryMetric
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatCard icon={Globe2} value={formatCount(manifest.summary.counts.pages)} label="Pages" />
+        <StatCard icon={Box} value={formatCount(manifest.summary.counts.assets)} label="Assets" />
+        <StatCard
           icon={Layers3}
           value={formatCount(manifest.summary.counts.components)}
           label="Components"
         />
-        <SummaryMetric
+        <StatCard
           icon={Braces}
           value={formatCount(manifest.summary.counts.elements)}
           label="Elements"
         />
-        <SummaryMetric
+        <StatCard
           icon={FileArchive}
           value={
             manifest.summary.aiPack ? formatBytes(manifest.summary.aiPack.estimatedBytes) : '—'
           }
           label="AI Pack"
-          className="col-span-2 lg:col-span-1"
+          className="col-span-2 md:col-span-1"
         />
       </div>
 
@@ -84,7 +88,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
             </span>
           }
         />
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
           <HealthMetric
             value={`${health.capturedPages} / ${health.attemptedPages}`}
             label="Pages captured"
@@ -180,15 +184,17 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
       </WorkspacePanel>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)]">
-        <WorkspacePanel className="overflow-hidden">
+        <WorkspacePanel className="flex flex-col overflow-hidden">
           <div className="border-b border-white/[0.06] px-4 py-3">
             <SectionHeading
-              eyebrow={page?.route ?? '/'}
+              eyebrow="Screenshots"
               title="Responsive capture"
-              aside={<span className="text-[11px] text-zinc-500">Viewport</span>}
+              aside={
+                <span className="font-mono text-[11px] text-zinc-450">{page?.route ?? '/'}</span>
+              }
             />
           </div>
-          <div className="grid min-h-[390px] gap-px bg-white/[0.06] sm:grid-cols-[minmax(0,1fr)_200px]">
+          <div className="grid min-h-[390px] flex-1 gap-px bg-white/[0.06] sm:grid-cols-[minmax(0,1fr)_200px]">
             <ScreenshotPreview
               captureId={manifest.captureId}
               screenshot={primaryScreenshot}
@@ -260,11 +266,9 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
                   </span>
                   <span
                     className={
-                      route.status === 'captured'
-                        ? 'capitalize text-emerald-400/55'
-                        : route.status === 'failed'
-                          ? 'capitalize text-red-400/65'
-                          : 'capitalize text-zinc-500'
+                      route.status === 'failed'
+                        ? 'capitalize text-red-400/80'
+                        : 'capitalize text-zinc-500'
                     }
                   >
                     {route.status}
@@ -293,7 +297,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
             {topTypography.map((token, index) => (
               <div
                 key={`${token.fontFamily}-${token.fontSize}-${token.fontWeight}`}
-                className="grid grid-cols-[minmax(0,1fr)_90px] items-center gap-3 py-3 first:pt-0 last:pb-0"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0">
                   <p
@@ -309,9 +313,7 @@ export function OverviewTab({ manifest }: { readonly manifest: CaptureManifest }
                   <p className="mt-1 truncate text-[11px] text-zinc-500">{token.fontFamily}</p>
                 </div>
                 <div className="text-right font-mono text-[11px] leading-4 text-zinc-500">
-                  <div>
-                    {token.fontSize} / {token.lineHeight}
-                  </div>
+                  <div>{formatCssLengths(`${token.fontSize} / ${token.lineHeight}`)}</div>
                   <div>weight {token.fontWeight}</div>
                 </div>
               </div>
@@ -360,40 +362,19 @@ function HealthMetric({
 }) {
   return (
     <div className="rounded-[8px] border border-white/[0.055] bg-black/10 px-3 py-2.5">
+      <p className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
+        {label}
+      </p>
       <p
         className={
           warning
-            ? 'text-[14px] font-medium text-amber-200/80'
-            : 'text-[14px] font-medium text-zinc-300'
+            ? 'mt-1 text-[15px] font-medium tabular-nums text-amber-200/85'
+            : 'mt-1 text-[15px] font-medium tabular-nums text-zinc-200'
         }
       >
         {value}
       </p>
-      <p className="mt-0.5 text-[10px] uppercase tracking-[0.08em] text-zinc-500">{label}</p>
     </div>
-  );
-}
-
-function SummaryMetric({
-  icon: Icon,
-  value,
-  label,
-  className,
-}: {
-  readonly icon: typeof Globe2;
-  readonly value: string;
-  readonly label: string;
-  readonly className?: string;
-}) {
-  return (
-    <WorkspacePanel className={`px-3 py-3 ${className ?? ''}`}>
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
-        <Icon className="size-3" /> {label}
-      </div>
-      <p className="mt-1.5 text-[15px] font-medium tracking-[-0.025em] text-zinc-200 tabular-nums">
-        {value}
-      </p>
-    </WorkspacePanel>
   );
 }
 
@@ -409,19 +390,21 @@ function ScreenshotPreview({
   readonly route: string;
 }) {
   return (
-    <div className="relative min-h-[360px] bg-[#0c0d10] p-3">
+    <div className="relative flex min-h-[360px] flex-col bg-[#0c0d10] p-3">
       <div className="absolute left-5 top-5 z-10 rounded-md border border-black/30 bg-black/70 px-2 py-1 text-[11px] font-medium text-zinc-300 backdrop-blur-md">
         {label}
       </div>
       {screenshot ? (
         <ArtifactImage
-          src={captureFileUrl(captureId, screenshot.viewportPath)}
+          // The full-page capture starts with the viewport and keeps going, so
+          // a top-anchored crop fills whatever height the panel row has.
+          src={captureFileUrl(captureId, screenshot.fullPagePath)}
           alt={`${label} screenshot of ${route}`}
-          frameClassName="h-full min-h-[360px] rounded-[8px] border border-white/[0.08] shadow-[0_14px_40px_rgba(0,0,0,.28)]"
-          className="object-cover object-top"
+          frameClassName="min-h-[360px] flex-1 rounded-[8px] border border-white/[0.08] shadow-[0_14px_40px_rgba(0,0,0,.28)]"
+          className="absolute inset-0 object-cover object-top"
         />
       ) : (
-        <div className="grid h-full min-h-[360px] place-items-center rounded-[8px] border border-dashed border-white/[0.08] text-[11px] text-zinc-500">
+        <div className="grid min-h-[360px] flex-1 place-items-center rounded-[8px] border border-dashed border-white/[0.08] text-[11px] text-zinc-500">
           Viewport was not captured
         </div>
       )}

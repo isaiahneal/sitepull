@@ -1,5 +1,5 @@
 import { ImageOff } from 'lucide-react';
-import type { ImgHTMLAttributes, ReactNode } from 'react';
+import type { CSSProperties, ImgHTMLAttributes, ReactNode } from 'react';
 import { useState } from 'react';
 
 import { cn } from '../../lib/utils.js';
@@ -17,6 +17,34 @@ export function WorkspacePanel({
     >
       {children}
     </section>
+  );
+}
+
+/** A headline number with an uppercase label, used for summary rows. */
+export function StatCard({
+  icon: Icon,
+  label,
+  value,
+  note,
+  className,
+}: {
+  readonly icon: typeof ImageOff;
+  readonly label: string;
+  readonly value: string;
+  readonly note?: string | undefined;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <WorkspacePanel className={cn('px-4 py-3.5', className)}>
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
+        <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+        <span className="truncate">{label}</span>
+      </div>
+      <p className="mt-2 text-[20px] font-semibold leading-6 tracking-[-0.03em] text-zinc-100 tabular-nums">
+        {value}
+      </p>
+      {note ? <p className="mt-1 truncate text-[11px] text-amber-300/75">{note}</p> : null}
+    </WorkspacePanel>
   );
 }
 
@@ -46,6 +74,7 @@ export function SectionHeading({
 
 interface ArtifactImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   readonly frameClassName?: string;
+  readonly frameStyle?: CSSProperties | undefined;
   readonly fallbackLabel?: string;
   readonly scrollable?: boolean;
 }
@@ -53,6 +82,7 @@ interface ArtifactImageProps extends ImgHTMLAttributes<HTMLImageElement> {
 export function ArtifactImage({
   className,
   frameClassName,
+  frameStyle,
   fallbackLabel = 'Preview unavailable',
   scrollable = false,
   alt,
@@ -68,6 +98,7 @@ export function ArtifactImage({
         scrollable ? 'overflow-auto' : 'overflow-hidden',
         frameClassName,
       )}
+      style={frameStyle}
     >
       {failed ? (
         <div className="absolute inset-0 grid place-items-center">

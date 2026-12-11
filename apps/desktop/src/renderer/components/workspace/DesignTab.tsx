@@ -2,7 +2,7 @@ import type { CaptureManifest, ColorToken, MeasurementToken } from '@sitepull/co
 import { Braces, CircleDot, Copy, Grid2X2, Layers3, Palette, Sparkles, Type } from 'lucide-react';
 import { useState } from 'react';
 
-import { copyText, formatCount, safeCssColor } from '../../lib/utils.js';
+import { copyText, formatCount, formatCssLengths, safeCssColor } from '../../lib/utils.js';
 import { EmptyPanel, SectionHeading, WorkspacePanel } from './shared.js';
 
 export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) {
@@ -83,7 +83,7 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
               return (
                 <div
                   key={`${token.fontFamily}-${token.fontSize}-${token.fontWeight}-${index}`}
-                  className="grid gap-4 px-4 py-4 md:grid-cols-[112px_minmax(0,1fr)_220px] md:items-center"
+                  className="grid gap-4 px-4 py-4 md:grid-cols-[112px_minmax(0,1fr)_260px] md:items-center"
                 >
                   <div>
                     <span className="rounded border border-blue-400/15 bg-blue-400/[0.06] px-1.5 py-1 text-[11px] font-medium capitalize text-blue-300/80">
@@ -104,19 +104,19 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
                   >
                     The quick brown fox jumps over the lazy dog.
                   </p>
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px]">
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 font-mono text-[11px]">
                     <dt className="text-zinc-500">Family</dt>
                     <dd className="truncate text-zinc-450" title={token.fontFamily}>
                       {token.fontFamily}
                     </dd>
                     <dt className="text-zinc-500">Size / line</dt>
                     <dd className="text-zinc-450">
-                      {token.fontSize} / {token.lineHeight}
+                      {formatCssLengths(`${token.fontSize} / ${token.lineHeight}`)}
                     </dd>
                     <dt className="text-zinc-500">Weight</dt>
                     <dd className="text-zinc-450">{token.fontWeight}</dd>
                     <dt className="text-zinc-500">Tracking</dt>
-                    <dd className="text-zinc-450">{token.letterSpacing}</dd>
+                    <dd className="text-zinc-450">{formatCssLengths(token.letterSpacing)}</dd>
                   </dl>
                 </div>
               );
@@ -151,8 +151,11 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
                       {radius.occurrences}×
                     </span>
                   </div>
-                  <p className="mt-2 truncate font-mono text-[11px] text-zinc-450">
-                    {radius.value}
+                  <p
+                    className="mt-2 truncate font-mono text-[11px] text-zinc-450"
+                    title={radius.value}
+                  >
+                    {formatCssLengths(radius.value)}
                   </p>
                 </div>
               );
@@ -173,7 +176,7 @@ export function DesignTab({ manifest }: { readonly manifest: CaptureManifest }) 
                   className="aspect-[1.45] rounded-[10px] border border-white/[0.07] bg-[#18191e]"
                   style={{ boxShadow: safeShadow(shadow.value) }}
                 />
-                <p className="mt-2 line-clamp-2 font-mono text-[11px] leading-3 text-zinc-500">
+                <p className="mt-2 line-clamp-2 font-mono text-[11px] leading-4 text-zinc-500">
                   {shadow.value}
                 </p>
                 <p className="mt-1 text-[11px] text-zinc-500">{shadow.occurrences} uses</p>
@@ -285,13 +288,12 @@ function SpacingRow({
   const pixels = (token.pixels ?? Number.parseFloat(token.value)) || 0;
   const width = maxPixels > 0 ? Math.max(4, (Math.min(pixels, maxPixels) / maxPixels) * 100) : 4;
   return (
-    <div className="grid grid-cols-[48px_minmax(0,1fr)_36px] items-center gap-2">
-      <span className="truncate font-mono text-[11px] text-zinc-450">{token.value}</span>
+    <div className="grid grid-cols-[56px_minmax(0,1fr)_44px] items-center gap-2">
+      <span className="truncate font-mono text-[11px] text-zinc-450" title={token.value}>
+        {formatCssLengths(token.value)}
+      </span>
       <div className="h-4 rounded-sm bg-white/[0.025] p-1">
-        <div
-          className="h-full rounded-[2px] bg-gradient-to-r from-blue-500/55 to-violet-400/45"
-          style={{ width: `${width}%` }}
-        />
+        <div className="h-full rounded-[2px] bg-blue-400/50" style={{ width: `${width}%` }} />
       </div>
       <span className="text-right text-[11px] tabular-nums text-zinc-500">
         {token.occurrences}×

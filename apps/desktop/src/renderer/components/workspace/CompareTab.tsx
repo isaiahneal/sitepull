@@ -12,7 +12,7 @@ import {
   Route,
   ShieldCheck,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 
 import {
   compareCaptures,
@@ -29,7 +29,7 @@ import {
 } from '../../lib/capture-comparison.js';
 import { captureFileUrl, cn, formatBytes, formatCount } from '../../lib/utils.js';
 import { Button } from '../ui/button.js';
-import { ArtifactImage, EmptyPanel, SectionHeading, WorkspacePanel } from './shared.js';
+import { ArtifactImage, EmptyPanel, SectionHeading, StatCard, WorkspacePanel } from './shared.js';
 
 interface CompareTabProps {
   readonly manifest: CaptureManifest;
@@ -141,12 +141,12 @@ export function CompareTab({ manifest, recents }: CompareTabProps) {
           </p>
           <p className="mt-1 text-[12px] text-zinc-400">Baseline evidence → current capture</p>
         </div>
-        <label className="flex min-w-[280px] max-w-full flex-col gap-1 text-[11px] text-zinc-500">
+        <label className="flex min-w-[280px] max-w-full flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
           Baseline
           <select
             value={baselineId}
             onChange={(event) => setBaselineId(event.target.value)}
-            className="h-9 rounded-[8px] border border-white/[0.09] bg-[#0d0e12] px-3 text-[12px] text-zinc-250 outline-none hover:border-white/[0.14] focus:border-blue-400/45 focus:ring-2 focus:ring-blue-500/15"
+            className="h-9 rounded-[8px] border border-white/[0.09] bg-[#0d0e12] px-3 text-[12px] font-normal normal-case tracking-normal text-zinc-250 outline-none hover:border-white/[0.14] focus:border-blue-400/45 focus:ring-2 focus:ring-blue-500/15"
           >
             {baselines.map((capture) => (
               <option key={capture.captureId} value={capture.captureId}>
@@ -156,10 +156,10 @@ export function CompareTab({ manifest, recents }: CompareTabProps) {
             ))}
           </select>
         </label>
-        <div className="hidden h-9 items-center px-1 text-zinc-500 sm:flex">→</div>
-        <div className="min-w-[220px] rounded-[8px] border border-blue-400/15 bg-blue-400/[0.045] px-3 py-2">
-          <p className="truncate text-[11px] text-blue-100/80">{manifest.source.hostname}</p>
-          <p className="mt-0.5 text-[11px] text-blue-300/45">
+        <div className="hidden h-9 items-center self-end px-1 text-zinc-500 sm:flex">→</div>
+        <div className="min-w-[220px] self-end rounded-[8px] border border-blue-400/15 bg-blue-400/[0.045] px-3 py-1.5">
+          <p className="truncate text-[12px] text-blue-100/85">{manifest.source.hostname}</p>
+          <p className="text-[11px] text-blue-200/60">
             Current · {formatCaptureDate(manifest.completedAt ?? manifest.startedAt)}
           </p>
         </div>
@@ -242,20 +242,22 @@ function ComparisonResults({
 
   return (
     <>
-      <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
-        <SummaryMetric icon={Route} label="Routes" value={comparison.routes.length} />
-        <SummaryMetric
+      <div className="grid grid-cols-3 gap-3 xl:grid-cols-6">
+        <StatCard icon={Route} label="Routes" value={formatCount(comparison.routes.length)} />
+        <StatCard
           icon={ImageIcon}
           label="Screenshots"
-          value={provedScreenshotChanges}
-          {...(indeterminateScreenshots > 0
-            ? { warning: `${indeterminateScreenshots} uncertain` }
-            : {})}
+          value={formatCount(provedScreenshotChanges)}
+          note={indeterminateScreenshots > 0 ? `${indeterminateScreenshots} uncertain` : undefined}
         />
-        <SummaryMetric icon={Palette} label="Tokens" value={comparison.tokens.length} />
-        <SummaryMetric icon={Layers3} label="Components" value={comparison.components.length} />
-        <SummaryMetric icon={PackageOpen} label="Assets" value={comparison.assets.length} />
-        <SummaryMetric icon={ShieldCheck} label="Health" value={changedHealth} />
+        <StatCard icon={Palette} label="Tokens" value={formatCount(comparison.tokens.length)} />
+        <StatCard
+          icon={Layers3}
+          label="Components"
+          value={formatCount(comparison.components.length)}
+        />
+        <StatCard icon={PackageOpen} label="Assets" value={formatCount(comparison.assets.length)} />
+        <StatCard icon={ShieldCheck} label="Health" value={formatCount(changedHealth)} />
       </div>
 
       {changeTotal === 0 ? (
@@ -374,12 +376,12 @@ function ScreenshotComparison({
           <SectionHeading eyebrow="Visual evidence" title="Screenshot comparison" />
         </div>
         {pairs.length > 0 ? (
-          <label className="flex min-w-[300px] max-w-full flex-col gap-1 text-[10px] uppercase tracking-[0.08em] text-zinc-500">
+          <label className="flex min-w-[300px] max-w-full flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
             Route, viewport, framing
             <select
               value={selected?.key ?? ''}
               onChange={(event) => onSelect(event.target.value)}
-              className="h-8 rounded-[7px] border border-white/[0.08] bg-[#0d0e12] px-2.5 font-mono text-[11px] normal-case tracking-normal text-zinc-350 outline-none focus:border-blue-400/40"
+              className="h-9 rounded-[8px] border border-white/[0.09] bg-[#0d0e12] px-3 font-mono text-[12px] font-normal normal-case tracking-normal text-zinc-250 outline-none hover:border-white/[0.14] focus:border-blue-400/45 focus:ring-2 focus:ring-blue-500/15"
             >
               {pairs.map((pair) => (
                 <option key={pair.key} value={pair.key}>
@@ -453,7 +455,7 @@ function ScreenshotSidePanel({
             src={captureFileUrl(side.captureId, side.path)}
             alt={`${label} capture screenshot`}
             scrollable
-            frameClassName="h-[min(58vh,560px)] rounded-[7px] border border-white/[0.08] bg-white"
+            frameClassName="max-h-[min(58vh,560px)] min-h-[160px] rounded-[7px] border border-white/[0.08]"
             className="h-auto object-contain object-top"
           />
         </div>
@@ -466,33 +468,6 @@ function ScreenshotSidePanel({
         </div>
       )}
     </div>
-  );
-}
-
-function SummaryMetric({
-  icon: Icon,
-  label,
-  value,
-  warning,
-}: {
-  readonly icon: typeof Route;
-  readonly label: string;
-  readonly value: number;
-  readonly warning?: string;
-}) {
-  return (
-    <WorkspacePanel className="flex items-center gap-3 px-3 py-3">
-      <div className="grid size-8 shrink-0 place-items-center rounded-[8px] border border-white/[0.06] bg-white/[0.03]">
-        <Icon className="size-3.5 text-zinc-450" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-[16px] font-semibold tabular-nums tracking-[-0.03em] text-zinc-200">
-          {formatCount(value)}
-        </p>
-        <p className="text-[10px] uppercase tracking-[0.08em] text-zinc-500">{label}</p>
-        {warning ? <p className="mt-0.5 text-[11px] text-amber-300/60">{warning}</p> : null}
-      </div>
-    </WorkspacePanel>
   );
 }
 
@@ -517,7 +492,11 @@ function ChangeSection<T extends { readonly key: string }>({
         <span className="font-mono text-[11px] text-zinc-500">{formatCount(changes.length)}</span>
       </div>
       {shown.length > 0 ? (
-        <div className="divide-y divide-white/[0.05]">{shown.map(children)}</div>
+        <div className="divide-y divide-white/[0.05]">
+          {shown.map((change) => (
+            <Fragment key={change.key}>{children(change)}</Fragment>
+          ))}
+        </div>
       ) : (
         <div className="px-4 py-8 text-center text-[11px] text-zinc-500">
           No changes in this evidence category.
@@ -534,7 +513,7 @@ function ChangeSection<T extends { readonly key: string }>({
 
 function RouteChangeRow({ change }: { readonly change: RouteChange }) {
   return (
-    <div key={change.key} className="px-4 py-3">
+    <div className="px-4 py-3">
       <div className="flex items-center gap-2">
         <ChangeBadge kind={change.kind} />
         <p className="min-w-0 flex-1 truncate font-mono text-[11px] text-zinc-350">
@@ -555,7 +534,7 @@ function RouteChangeRow({ change }: { readonly change: RouteChange }) {
 
 function TokenChangeRow({ change }: { readonly change: TokenChange }) {
   return (
-    <div key={change.key} className="px-4 py-3">
+    <div className="px-4 py-3">
       <div className="flex items-center gap-2">
         <ChangeBadge kind={change.kind} />
         <span className="rounded border border-white/[0.06] px-1 py-0.5 text-[11px] text-zinc-500">
@@ -572,7 +551,7 @@ function TokenChangeRow({ change }: { readonly change: TokenChange }) {
 
 function ComponentChangeRow({ change }: { readonly change: ComponentChange }) {
   return (
-    <div key={change.key} className="px-4 py-3">
+    <div className="px-4 py-3">
       <div className="flex items-center gap-2">
         <ChangeBadge kind={change.kind} />
         <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-zinc-350">
@@ -589,7 +568,7 @@ function ComponentChangeRow({ change }: { readonly change: ComponentChange }) {
 
 function AssetChangeRow({ change }: { readonly change: AssetChange }) {
   return (
-    <div key={change.key} className="px-4 py-3">
+    <div className="px-4 py-3">
       <div className="flex items-center gap-2">
         <ChangeBadge kind={change.kind} />
         <p className="min-w-0 flex-1 truncate text-[11px] text-zinc-350" title={change.label}>
@@ -613,7 +592,7 @@ function DiffValues({
   return (
     <div className="mt-2 grid grid-cols-[minmax(0,1fr)_12px_minmax(0,1fr)] items-start gap-1 font-mono text-[11px]">
       <p className="break-words text-zinc-500">{baseline ?? 'Absent'}</p>
-      <span className="text-center text-zinc-800">→</span>
+      <span className="text-center text-zinc-600">→</span>
       <p className="break-words text-zinc-450">{current ?? 'Absent'}</p>
     </div>
   );

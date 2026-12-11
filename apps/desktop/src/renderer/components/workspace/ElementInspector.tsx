@@ -714,9 +714,9 @@ function DefinitionList({ entries }: { readonly entries: readonly (readonly [str
   return (
     <dl className="divide-y divide-white/[0.045] overflow-hidden rounded-md border border-white/[0.055] bg-white/[0.02]">
       {entries.map(([name, value]) => (
-        <div key={name} className="grid grid-cols-[98px_minmax(0,1fr)] gap-2 px-2 py-1.5">
-          <dt className="break-all font-mono text-[11px] text-zinc-500">{name}</dt>
-          <dd className="break-all font-mono text-[11px] leading-3 text-zinc-450">{value}</dd>
+        <div key={name} className="grid grid-cols-[128px_minmax(0,1fr)] gap-2 px-2 py-1.5">
+          <dt className="break-words font-mono text-[11px] leading-4 text-zinc-500">{name}</dt>
+          <dd className="break-all font-mono text-[11px] leading-4 text-zinc-300">{value}</dd>
         </div>
       ))}
     </dl>
